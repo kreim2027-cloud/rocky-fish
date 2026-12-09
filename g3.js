@@ -1,3 +1,46 @@
+shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.06; scene.add(shadow);
+/* ---------- sound: everything synthesised in the browser, no audio files ---------- */
+let AC = null, master = null, comp = null, musicBus = null, sfxBus = null, engBus = null, muted = false;
+let eng = null, mus = null, noiseBuf = null;
+
+function audioInit(){
+  if (AC){ if (AC.state === 'suspended') AC.resume(); return; }
+  const C = window.AudioContext || window.webkitAudioContext;
+  if (!C) return;
+  try { AC = new C(); } catch(e){ AC = null; return; }
+  comp = AC.createDynamicsCompressor();
+  comp.threshold.value = -15; comp.knee.value = 14; comp.ratio.value = 4.5;
+  comp.attack.value = 0.004; comp.release.value = 0.16;
+  comp.connect(AC.destination);
+  master = AC.createGain(); master.gain.value = muted ? 0 : 1; master.connect(comp);
+  musicBus = AC.createGain(); musicBus.gain.value = 0.0001; musicBus.connect(master);
+  sfxBus = AC.createGain(); sfxBus.gain.value = 0.95; sfxBus.connect(master);
+  engBus = AC.createGain(); engBus.gain.value = 1.0; engBus.connect(master);
+  // one noise buffer for every percussive sound
+  const n = AC.sampleRate * 1.2 | 0;
+  noiseBuf = AC.createBuffer(1, n, AC.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  musicStart();
+}
+function setMute(m){
+  muted = !!m;
+  if (master) master.gain.setTargetAtTime(muted ? 0 : 1, AC.currentTime, 0.05);
+}
+function aNow(){ return AC ? AC.currentTime : 0; }
+
+/* ---- small helpers ---- */
+function env(g, t, peak, atk, dec){
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + atk);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + atk + dec);
+}
+function noiseSrc(t, dur, rate){
+  const s = AC.createBufferSource();
+  s.buffer = noiseBuf;
+  s.playbackRate.value = rate || 1;
+  s.loop = true;
+  s.start(t, Math.random() * 0.9);
   s.stop(t + dur + 0.02);
   return s;
 }
