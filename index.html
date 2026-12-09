@@ -87,6 +87,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #jumpBtn{position:absolute;left:190px;bottom:calc(46px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;background:linear-gradient(180deg,#57d68a,#1f9e58);border:3px solid rgba(255,255,255,.5);color:#fff;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:auto;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 #jumpBtn:disabled{filter:grayscale(.7);opacity:.45}
 #pauseBtn{position:absolute;top:calc(10px + env(safe-area-inset-top));left:104px;width:38px;height:38px;border-radius:50%;background:rgba(18,10,38,.55);border:2px solid rgba(255,255,255,.16);color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+#langBtn{position:absolute;top:calc(10px + env(safe-area-inset-top));left:150px;width:38px;height:38px;border-radius:50%;background:rgba(18,10,38,.55);border:2px solid rgba(255,255,255,.16);color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:auto}
 #pause{background:rgba(13,7,32,.9);backdrop-filter:blur(8px)}
 #resTime{font-size:13px;font-weight:900;color:#9fe0ff}
 .carcard{width:100%;display:flex;gap:10px;align-items:flex-start;border-radius:16px;padding:10px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:2px solid rgba(255,255,255,.16);pointer-events:auto;color:#fff;font-family:inherit;text-align:right}
@@ -110,7 +111,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 <canvas id="c"></canvas>
 <div class="ui">
   <div id="hud" class="hidden">
-    <div id="dist"><b id="distVal">0</b><span>متر</span></div>
+    <div id="dist"><b id="distVal">0</b><span id="distUnit">متر</span></div>
     <div id="topRight">
       <div class="chip">🪙 <b id="coinVal">0</b></div>
       <div class="chip">⭐ <b id="starVal">0/3</b></div>
@@ -119,6 +120,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
     <button id="gear" aria-label="المستويات">☰</button>
     <button id="sndBtn" aria-label="الصوت">🔊</button>
     <button id="pauseBtn" aria-label="إيقاف مؤقت">⏸</button>
+    <button id="langBtn" aria-label="Language">EN</button>
     <div id="lvlChip"><span id="lvlEmoji">🌱</span><span id="lvlName">الحديقة</span></div>
     <div id="timer">0:00</div>
     <div id="speedo"><b id="spdVal">0</b><i>KM/H</i></div>
@@ -138,7 +140,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
     <div id="resTitle">خبطة! 💥</div>
     <div id="resLbl">المسافة</div>
     <div id="resDist">0 م</div>
-    <div class="sub" id="resLine">جمعت <b id="resCoins">0</b> 🪙 · ⭐ <b id="resStars">0/3</b></div>
+    <div class="sub" id="resLine"><span id="resCollected">جمعت</span> <b id="resCoins">0</b> 🪙 · ⭐ <b id="resStars">0/3</b></div>
     <div id="resTime">الوقت 0:00</div>
     <div class="sub" id="resNote" style="color:#9ff0c9;font-weight:800"></div>
     <div id="resBtns">
@@ -457,34 +459,34 @@ const PROPS = {
 };
 
 const THEMES = [
-  { key:'garden', label:'الحديقة', emoji:'🌱', len:520,
+  { key:'garden', label:'الحديقة', labelEn:'The Garden', emoji:'🌱', len:520,
     sky:['#4fa8e8','#8fd0f0','#cbe9f5','#f0e2c0'], fog:0xa8dcf3, fogNear:95, fogFar:340,
     ground:{tex:'grass', repeat:[70,130]}, road:{tex:'dirt', color:0xd8a76a, edge:0xb9814a}, shoulder:0x7d5a33,
     sun:0xfff3c9, sunI:1.35, amb:0.28, gate:0x2f8f4a, grassCol:0x63b345,
     props:['carrot','tomato','cabbage','can','crate','fork','planter','mush','sun'],
     obstacles:['can','block','bucket','pinecone','hose'] },
-  { key:'coop', label:'بيت الفراخ', emoji:'🐔', len:650,
+  { key:'coop', label:'بيت الفراخ', labelEn:'The Coop', emoji:'🐔', len:650,
     sky:['#7fb6d8','#cfe0c2','#f0dcae','#e6c184'], fog:0xe4d3a6, fogNear:80, fogFar:300,
     ground:{tex:'straw', repeat:[80,140]}, road:{tex:'dirt', color:0xc79a5e, edge:0xa87b45}, shoulder:0x8a6238,
     sun:0xffe6b0, sunI:1.3, amb:0.32, gate:0xc74a3a, grassCol:0xa89445, fence:true,
     hemiGround:0x8a7a3a,
     props:['haystack','eggpile','chicken','nestbox','feeder','crate'],
     obstacles:['hay','nest','egg','feeder','trough','perch'] },
-  { key:'greenhouse', label:'الصوبة', emoji:'🌿', len:800,
+  { key:'greenhouse', label:'الصوبة', labelEn:'The Greenhouse', emoji:'🌿', len:800,
     sky:['#9fd6d0','#cdeae2','#e8f4e6','#f2f0d8'], fog:0xd8ece4, fogNear:70, fogFar:280,
     ground:{tex:'concrete', repeat:[60,110]}, road:{tex:'concrete', color:0xcfd6cf, edge:0xa9b3ab}, shoulder:0x8f9a92,
     sun:0xe8fff4, sunI:1.2, amb:0.42, gate:0x2f8f8a, grassCol:0x4f9d6a, glass:true,
     hemiGround:0x6f8f6a,
     props:['pot','tray','vine','sack','glass','can'],
     obstacles:['pot','tray','sack','vine','bucket','can'] },
-  { key:'tunnel', label:'النفق', emoji:'🚧', len:950,
+  { key:'tunnel', label:'النفق', labelEn:'The Tunnel', emoji:'🚧', len:950,
     sky:['#1b1f2e','#252b3d','#2f3548','#3a3f52'], fog:0x2a2f40, fogNear:34, fogFar:165,
     ground:{tex:'concrete', repeat:[50,100]}, road:{tex:'concrete', color:0x5a5e66, edge:0x3c4048}, shoulder:0x2f333c,
     sun:0xcfd8ff, sunI:0.85, amb:0.42, gate:0xffcc33, grassCol:0x3a3f4d,
     hemi:0.55, hemiSky:0x8f9fd8, hemiGround:0x2a2f40, walls:true, wallCol:0x3a3f4d,
     props:['pipe','cable','junction','ladder','crate'],
     obstacles:['crate','pipe','junction','cone','barrel'] },
-  { key:'forest', label:'الغابة', emoji:'🌲', len:1100,
+  { key:'forest', label:'الغابة', labelEn:'The Forest', emoji:'🌲', len:1100,
     sky:['#2f6b4a','#4f8f63','#8fbf8a','#cfe0b8'], fog:0x9fc4a0, fogNear:70, fogFar:290,
     ground:{tex:'moss', repeat:[70,140]}, road:{tex:'dirt', color:0xa8895f, edge:0x8a6b45}, shoulder:0x5c4630,
     sun:0xffe9b8, sunI:1.15, amb:0.36, gate:0x3f7a4a, grassCol:0x2f6b3a,
@@ -1271,11 +1273,11 @@ function buildOfficeScenery(){
   const mid = pts[(pts.length / 2) | 0];
   const yaw = Math.atan2(tangents[(pts.length / 2) | 0].x, tangents[(pts.length / 2) | 0].z);
   // desk lip on both sides, then the drop to the carpet
-  for (let s = 0; s < LEVEL_LEN; s += 4){
+  for (let s = 0; s < LEVEL_LEN; s += 8){
     const tg = pathAt(s).tg, pxv = -tg.z, pzv = tg.x, p = worldAt(s, 0, new THREE.Vector3());
     const w = 19;
     for (const side of [-1, 1]){
-      const lip = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.2, 4.2), mat(0x8a5c2e));
+      const lip = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.2, 8.2), mat(0x8a5c2e));
       lip.position.set(p.x + pxv * side * w, -0.5, p.z + pzv * side * w);
       lip.rotation.y = Math.atan2(tg.x, tg.z);
       worldGroup.add(lip);
@@ -1285,8 +1287,8 @@ function buildOfficeScenery(){
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(1600, 2600), mat(0x3a4152));
   floor.rotateX(-Math.PI / 2); floor.position.set(mid.x, -42, mid.z);
   worldGroup.add(floor);
-  for (let i = 0; i < 26; i++){
-    const s = (i / 26) * LEVEL_LEN + Math.random() * 20;
+  for (let i = 0; i < 38; i++){
+    const s = (i / 38) * LEVEL_LEN + Math.random() * 20;
     const side = Math.random() < 0.5 ? -1 : 1;
     const u = side * (13 + Math.random() * 22);
     const p = worldAt(s, u, new THREE.Vector3());
@@ -1311,7 +1313,7 @@ function buildOfficeScenery(){
 }
 
 const OFFICE_THEME = {
-  key: 'office', label: 'المكتب العملاق', emoji: '🖇️', len: 900,
+  key: 'office', label: 'المكتب العملاق', labelEn: 'The Giant Desk', emoji: '🖇️', len: 1400,
   sky: ['#3d5f96', '#7ba6cf', '#cfd9c9', '#f0d9a8'], fog: 0xe4d2ae, fogNear: 130, fogFar: 460,
   ground: { tex: 'desk', repeat: [26, 90] }, road: { tex: 'deskroad', color: 0xe8d3ae, edge: 0xc9a06a }, shoulder: 0xa87b45,
   sun: 0xffdc9e, sunI: 1.85, amb: 0.42, gate: 0x3f6fb0, grassCol: 0x8a6a44,
@@ -1367,9 +1369,7 @@ function buildW1Obstacles(seed){
   const r = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(seed + 401);
   const hw = ROAD_HALF;
 
-  // rolling pencils: cross the road from one side to the other, timed
-  for (let i = 0; i < 4; i++){
-    const s = 190 + i * 165 + r() * 40;
+  function addPencil(s){
     const g = makePencilRoll();
     g.rotation.y = Math.PI / 2;
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
@@ -1377,9 +1377,7 @@ function buildW1Obstacles(seed){
     const warn = warnMarker(s, 0, 0xffcc33);
     w1.pencils.push({ s, g, warn, phase: r() * 6.28, u: -hw - 6, hit: false, side: r() < 0.5 ? 1 : -1 });
   }
-  // falling erasers: land and block a lane, shadow shows where
-  for (let i = 0; i < 3; i++){
-    const s = 300 + i * 220 + r() * 50;
+  function addEraser(s){
     const u = (r() < 0.5 ? -1 : 1) * (0.9 + r() * (hw - 2.2));
     const g = makeEraserFall();
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
@@ -1391,9 +1389,8 @@ function buildW1Obstacles(seed){
     worldGroup.add(shadow);
     w1.erasers.push({ s, u, g, shadow, y: 22, vy: 0, landed: false, armed: false });
   }
-  // fans: a zone where the wind pushes the car sideways
-  for (let i = 0; i < 3; i++){
-    const s0 = 250 + i * 210 + r() * 40, len = 42;
+  function addFan(s0){
+    const len = 42;
     const side = r() < 0.5 ? 1 : -1;
     const fanG = makeFanBox();
     const fp = worldAt(s0 + len * 0.5, side * (hw + 3.4), new THREE.Vector3());
@@ -1413,9 +1410,7 @@ function buildW1Obstacles(seed){
     }
     w1.fans.push({ s0, s1: s0 + len, side, fanG, stripes, spin: 0 });
   }
-  // swinging spoons: hang from above and sweep the road on a timed arc
-  for (let i = 0; i < 3; i++){
-    const s = 350 + i * 200 + r() * 40;
+  function addSpoon(s){
     const pivot = worldAt(s, 0, new THREE.Vector3());
     pivot.y = 13;
     const g = makeSpoonSwing();
@@ -1429,6 +1424,16 @@ function buildW1Obstacles(seed){
     const warn = warnMarker(s, 0, 0xff7a2f);
     w1.spoons.push({ s, g, warn, phase: r() * 6.28, amp: 0.95, spd: 1.15, u: 0 });
   }
+
+  const N = 12, first = 170, last = Math.max(first + 240, LEVEL_LEN - 70);
+  for (let i = 0; i < N; i++){
+    const s = first + (last - first) * (i / (N - 1)) + (r() - 0.5) * 20;
+    const kind = i % 4;
+    if (kind === 0) addPencil(s);
+    else if (kind === 1) addEraser(s);
+    else if (kind === 2) addFan(s - 18);
+    else addSpoon(s);
+  }
 }
 
 function updateW1Obstacles(dt, t){
@@ -1436,7 +1441,7 @@ function updateW1Obstacles(dt, t){
   // pencils roll across
   for (const pc of w1.pencils){
     const d = G.s - pc.s;
-    const cycle = ((t * 0.55 + pc.phase) % 1);
+    const cycle = ((t * 0.42 + pc.phase) % 1);
     pc.u = pc.side * (hw + 6) - pc.side * cycle * (hw * 2 + 12);
     const p = worldAt(pc.s, pc.u, new THREE.Vector3());
     pc.g.position.set(p.x, 0.44, p.z);
@@ -1651,6 +1656,109 @@ function sndWin(){
   notes.forEach((f, i) => tone(f, 0.22, 'triangle', 0.16, f * 1.01, i * 0.11));
 }
 function sndScrape(){ noiseBurst(0.1, 0.08, 2600, 2.2); }
+/* ================= language: Arabic (RTL) + English (LTR) ================= */
+const STR = {
+  ar: {
+    dir: 'rtl', play: 'العب', best: 'أحسن', coin: '🪙', star: '⭐',
+    boost: 'بوست', jump: 'قفز', pause: 'وقفة', resume: 'كمل', restart: 'من الأول', quit: 'المستويات',
+    levels: 'المستويات', levelsSub: 'خلّص المرحلة تفتح اللي بعدها', backToPlay: 'رجع للعب',
+    shop: 'الترقيات', shopClose: 'رجوع', garage: 'الجراج', garageClose: 'رجوع',
+    carsBtn: 'سيارات', shopBtn: 'ترقيات', again: 'تاني', next: 'المرحلة الجاية', time: 'الوقت',
+    distance: 'المسافة', collected: 'جمعت', starOf: 'من 3',
+    intro: (n, len) => 'وصّل ' + len + ' متر · 3 نجوم',
+    dragHint: 'اسحب العربية لتحت وارميها 👇', pullMore: 'اسحب أكتر 💪',
+    dodgeHint: 'خد بالك من القلم والممحاة', offroad: 'ارجع للطريق! الحافة بتبطّأك',
+    near: 'قريب! ×', light: 'خبطة خفيفة!', jumpMsg: 'نطة! 🚀', starMsg: 'نجمة! ⭐',
+    boostMsg: 'بوست! 🚀', noEnergy: 'الطاقة مش كفاية ⚡',
+    crashTitle: 'خبطة! 💥', pitTitle: 'وقعت! 🕳️', stopTitle: 'العربية وقفت 🛑',
+    finishTitle: 'عدّيت خط النهاية! 🏁', allDone: 'خلصت المرحلة! 🏆',
+    bestCombo: 'أحسن كومبو: ', distCoins: ' على المسافة',
+    unlocked: 'فتحت المرحلة الجاية', locked: 'مقفول', bestOf: 'أحسن ',
+    max: 'ماكس', lang: 'EN',
+    m: 'م', meter: 'متر',
+    stSpeed: 'سرعة', stAccel: 'تسارع', stGrip: 'تحكم', stBoost: 'اندفاع',
+    carSelected: 'مختارة', carPick: 'اختار',
+    upSpd: 'السرعة القصوى', upAccel: 'التسارع', upCtl: 'التحكم', upBoost: 'كفاءة الاندفاع',
+    efSpd: l => 'سرعة أعلى' + (l ? ' · +' + (l * 5) + '%' : ''),
+    efAccel: l => 'ترجع لسرعتك أسرع' + (l ? ' · +' + (l * 6) + '%' : ''),
+    efCtl: l => 'توجيه أسرع' + (l ? ' · +' + (l * 8) + '%' : ''),
+    efBoost: l => 'اندفاع أقوى' + (l ? ' · +' + (l * 10) + '%' : '')
+  },
+  en: {
+    dir: 'ltr', play: 'Play', best: 'Best', coin: '🪙', star: '⭐',
+    boost: 'Boost', jump: 'Jump', pause: 'Paused', resume: 'Resume', restart: 'Restart', quit: 'Levels',
+    levels: 'Levels', levelsSub: 'Finish a level to unlock the next', backToPlay: 'Back to game',
+    shop: 'Upgrades', shopClose: 'Back', garage: 'Garage', garageClose: 'Back',
+    carsBtn: 'Cars', shopBtn: 'Upgrades', again: 'Retry', next: 'Next level', time: 'Time',
+    distance: 'Distance', collected: 'Collected', starOf: 'of 3',
+    intro: (n, len) => 'Reach ' + len + ' m · 3 stars',
+    dragHint: 'Pull the car down and launch 👇', pullMore: 'Pull further 💪',
+    dodgeHint: 'Watch the pencil and the eraser', offroad: 'Get back on the desk! The edge slows you',
+    near: 'Close! ×', light: 'Light bump!', jumpMsg: 'Jump! 🚀', starMsg: 'Star! ⭐',
+    boostMsg: 'Boost! 🚀', noEnergy: 'Not enough energy ⚡',
+    crashTitle: 'Crash! 💥', pitTitle: 'You fell! 🕳️', stopTitle: 'The car stopped 🛑',
+    finishTitle: 'Finish line! 🏁', allDone: 'Level cleared! 🏆',
+    bestCombo: 'Best combo: ', distCoins: ' for distance',
+    unlocked: 'Next level unlocked', locked: 'Locked', bestOf: 'Best ',
+    max: 'MAX', lang: 'ع',
+    m: 'm', meter: 'm',
+    stSpeed: 'Speed', stAccel: 'Accel', stGrip: 'Grip', stBoost: 'Boost',
+    carSelected: 'Selected', carPick: 'Select',
+    upSpd: 'Top speed', upAccel: 'Acceleration', upCtl: 'Handling', upBoost: 'Boost efficiency',
+    efSpd: l => 'Higher top speed' + (l ? ' · +' + (l * 5) + '%' : ''),
+    efAccel: l => 'Back up to speed faster' + (l ? ' · +' + (l * 6) + '%' : ''),
+    efCtl: l => 'Sharper steering' + (l ? ' · +' + (l * 8) + '%' : ''),
+    efBoost: l => 'Stronger boost' + (l ? ' · +' + (l * 10) + '%' : '')
+  }
+};
+let LANG = 'ar';
+function t(k){ const d = STR[LANG] || STR.ar; const v = d[k]; return v === undefined ? (STR.ar[k] || k) : v; }
+function thLabel(th){ return (!th) ? '' : ((LANG === 'en' && th.labelEn) ? th.labelEn : th.label); }
+function upName(u){ return LANG === 'en' ? (u.en || u.nm) : u.nm; }
+function upEffect(u, l){ return (LANG === 'en' ? (u.efEn || u.ef) : u.ef)(l); }
+
+function applyLang(){
+  const d = STR[LANG] || STR.ar;
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = d.dir;
+  const set = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
+  const attr = (id, k, v) => { const e = document.getElementById(id); if (e) e.setAttribute(k, v); };
+  set('boostBtn', d.boost); set('jumpBtn', d.jump);
+  set('resumeBtn', d.resume); set('restartBtn', d.restart); set('quitBtn', d.quit);
+  set('lvHead', d.levels); set('lvSub', d.levelsSub); set('lvClose', d.backToPlay);
+  set('shopHead', d.shop + ' 🛠️'); set('shopClose', d.shopClose);
+  set('garageHead', d.garage + ' 🚗'); set('garageClose', d.garageClose);
+  set('shopBtn', d.shopBtn + ' 🛠️'); set('shopBtn2', d.shopBtn + ' 🛠️');
+  set('garageBtn', d.carsBtn + ' 🚗'); set('garageBtn2', d.carsBtn + ' 🚗');
+  set('againBtn', d.again); set('nextBtn', d.next);
+  set('resLbl', d.distance); set('resCollected', d.collected);
+  set('distUnit', d.meter);
+  set('langBtn', d.lang);
+  attr('gear', 'aria-label', d.levels); attr('pauseBtn', 'aria-label', d.pause);
+  const pTitle = document.querySelector('#pause > div');
+  if (pTitle) pTitle.textContent = d.pause;
+  const bestChip = document.querySelector('#topRight .chip small');
+  if (bestChip) bestChip.textContent = d.best;
+  if (typeof G !== 'undefined' && typeof theme !== 'undefined' && theme){
+    const in_ = document.getElementById('introGoal');
+    if (in_) in_.textContent = d.intro(0, theme.len);
+    const ln = document.getElementById('lvlName');
+    if (ln) ln.textContent = thLabel(theme);
+    const inm = document.getElementById('introName');
+    if (inm) inm.textContent = theme.emoji + ' ' + thLabel(theme);
+  }
+  if (typeof renderLevels === 'function') renderLevels();
+  if (typeof syncHud === 'function') syncHud();
+  if (typeof paintRes === 'function') paintRes();
+  if (typeof renderShop === 'function' && !el('shop').classList.contains('hidden')) renderShop();
+  if (typeof renderGarage === 'function' && !el('garage').classList.contains('hidden')) renderGarage();
+}
+function toggleLang(){
+  LANG = LANG === 'ar' ? 'en' : 'ar';
+  save.lang = LANG;
+  if (typeof persist === 'function') persist();
+  applyLang();
+}
 /* ================= CARS + GARAGE ================= */
 /* Each car is one clear strength and one clear weakness. The base car is free and never locked. */
 const CARS = [
@@ -1706,11 +1814,11 @@ function renderGarage(){
     };
     card.innerHTML =
       '<span class="swatch" style="background:#' + c.body.toString(16).padStart(6, '0') + '"></span>' +
-      '<span class="mid"><span class="nm">' + c.name + '</span>' +
-      '<span class="ef">' + c.tag + '</span>' +
-      bars('سرعة', c.top) + bars('تسارع', c.accel) + bars('تحكم', c.handle) + bars('اندفاع', c.boost) +
+      '<span class="mid"><span class="nm">' + (LANG === 'en' ? c.name : (c.ar || c.name)) + '</span>' +
+      '<span class="ef">' + (LANG === 'en' ? c.tagEn : c.tag) + '</span>' +
+      bars(t('stSpeed'), c.top) + bars(t('stAccel'), c.accel) + bars(t('stGrip'), c.handle) + bars(t('stBoost'), c.boost) +
       '</span>' +
-      '<button class="buy">' + (on ? 'مختارة' : (owned ? 'اختار' : '🪙 ' + c.price)) + '</button>';
+      '<button class="buy">' + (on ? t('carSelected') : (owned ? t('carPick') : '🪙 ' + c.price)) + '</button>';
     const btn = card.querySelector('.buy');
     btn.disabled = on || (!owned && save.coins < c.price);
     btn.addEventListener('click', () => {
@@ -1742,6 +1850,7 @@ try {
     save.stars = p.stars || {};
     save.up = p.up || save.up;
     save.owned = p.owned || save.owned;
+    save.lang = p.lang || save.lang;
     save.car = p.car || save.car;
     save.mute = !!p.mute;
   } else {
@@ -1751,6 +1860,7 @@ try {
 } catch(e){}
 if (!save.up) save.up = {spd:0,accel:0,ctl:0,boost:0};
 if (!save.owned) save.owned = {racerx:true};
+LANG = save.lang || 'ar';
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} };
 
 /* ---------- state ---------- */
@@ -1769,10 +1879,10 @@ const GRAV = 22;
 
 /* ---------- upgrades ---------- */
 const UPG = [
-  {k:'spd',   ico:'🚀', nm:'السرعة القصوى', ef:l => l ? 'سرعة أعلى · +' + (l*5) + '%' : 'سرعة أعلى'},
-  {k:'accel', ico:'⚡', nm:'التسارع',       ef:l => l ? 'ترجع لسرعتك أسرع · +' + (l*6) + '%' : 'ترجع لسرعتك أسرع'},
-  {k:'ctl',   ico:'🎯', nm:'التحكم',        ef:l => l ? 'توجيه أسرع · +' + (l*8) + '%' : 'توجيه أسرع'},
-  {k:'boost', ico:'🔥', nm:'كفاءة الاندفاع', ef:l => l ? 'اندفاع أقوى · +' + (l*10) + '%' : 'اندفاع أقوى'}
+  {k:'spd',   ico:'🚀', key2:'upSpd',   ef:l => STR.ar.efSpd(l),   efEn:l => STR.en.efSpd(l)},
+  {k:'accel', ico:'⚡', key2:'upAccel', ef:l => STR.ar.efAccel(l), efEn:l => STR.en.efAccel(l)},
+  {k:'ctl',   ico:'🎯', key2:'upCtl',   ef:l => STR.ar.efCtl(l),   efEn:l => STR.en.efCtl(l)},
+  {k:'boost', ico:'🔥', key2:'upBoost', ef:l => STR.ar.efBoost(l), efEn:l => STR.en.efBoost(l)}
 ];
 const MAXLVL = 4, UP_COST = [120, 260, 480, 800];
 const upLvl = k => Math.max(0, Math.min(MAXLVL, save.up[k] | 0));
@@ -1820,9 +1930,9 @@ function applyLevel(i, seed){
   placeCar();
   updateCamera(1, true);
   el('lvlEmoji').textContent = theme.emoji;
-  el('lvlName').textContent = theme.label;
-  el('introName').textContent = theme.emoji + ' ' + theme.label;
-  el('introGoal').textContent = 'وصّل ' + theme.len + ' متر · ٣ نجوم';
+  el('lvlName').textContent = thLabel(theme);
+  el('introName').textContent = theme.emoji + ' ' + thLabel(theme);
+  el('introGoal').textContent = t('intro')(0, theme.len);
   introEl.classList.add('on');
   clearTimeout(introT); introT = setTimeout(() => introEl.classList.remove('on'), 3400);
   powerFill.style.width = '0%';
@@ -1846,7 +1956,24 @@ function startRun(i){
   el('levels').classList.add('hidden');
   hud.classList.remove('hidden');
   powerWrap.style.opacity = '1';
-  showHint('اسحب العربية لتحت وارميها 👇', 3200);
+  showHint(t('dragHint'), 3200);
+}
+let RES = null;
+function paintRes(){
+  if (!RES) return;
+  const {dist, finished, hasNext, distCoins, reason} = RES;
+  el('resTitle').textContent = finished ? (hasNext ? t('finishTitle') : t('allDone'))
+    : (reason === 'pit' ? t('pitTitle') : (reason === 'stop' ? t('stopTitle') : t('crashTitle')));
+  el('resDist').textContent = Math.round(dist) + ' ' + t('m');
+  el('resCoins').textContent = G.coins;
+  el('resStars').textContent = G.stars + '/3';
+  const ts = Math.floor(G.time);
+  el('resTime').textContent = t('time') + ' ' + Math.floor(ts / 60) + ':' + String(ts % 60).padStart(2, '0');
+  el('resNote').textContent = (finished
+    ? (hasNext ? t('unlocked') : t('allDone'))
+    : (G.combo > 0 ? t('bestCombo') + G.combo : ''))
+    + (distCoins > 0 ? ' · +' + distCoins + ' 🪙' + t('distCoins') : '');
+  el('nextBtn').classList.toggle('hidden', !(finished && hasNext));
 }
 function endRun(reason){
   if (G.mode === 'over') return;
@@ -1865,18 +1992,8 @@ function endRun(reason){
   const hasNext = G.level + 1 < THEMES.length;
   if (finished && hasNext) save.unlocked = Math.max(save.unlocked, G.level + 2);
   persist();
-  el('resTitle').textContent = finished ? (hasNext ? 'عدّيت البوابة! 🏁' : 'خلصت كل المستويات! 🏆')
-    : (reason === 'pit' ? 'وقعت في الحفرة! 🕳️' : (reason === 'stop' ? 'العربية وقفت 🛑' : 'خبطة! 💥'));
-  el('resDist').textContent = Math.round(dist) + ' م';
-  el('resCoins').textContent = G.coins;
-  el('resStars').textContent = G.stars + '/3';
-  const ts = Math.floor(G.time);
-  el('resTime').textContent = 'الوقت ' + Math.floor(ts / 60) + ':' + String(ts % 60).padStart(2, '0');
-  el('resNote').textContent = (finished
-    ? (hasNext ? 'فتحت مستوى ' + THEMES[G.level+1].label + ' ' + THEMES[G.level+1].emoji : 'كملت كل المستويات 🎉')
-    : (G.combo > 0 ? 'أحسن كومبو: ' + G.combo : ''))
-    + (distCoins > 0 ? ' · +' + distCoins + ' 🪙 على المسافة' : '');
-  el('nextBtn').classList.toggle('hidden', !(finished && hasNext));
+  RES = {dist, finished, hasNext, distCoins, reason};
+  paintRes();
   el('result').classList.remove('hidden');
   engineStop();
   if (finished) sndWin();
@@ -1908,10 +2025,10 @@ function renderShop(){
     let dots = '';
     for (let i = 0; i < MAXLVL; i++) dots += '<i class="' + (i < l ? 'on' : '') + '"></i>';
     card.innerHTML = '<span class="ico">' + u.ico + '</span>' +
-      '<span class="mid"><span class="nm">' + u.nm + '</span>' +
-      '<span class="ef">' + u.ef(l) + '</span>' +
+      '<span class="mid"><span class="nm">' + t(u.key2) + '</span>' +
+      '<span class="ef">' + upEffect(u, l) + '</span>' +
       '<span class="dots">' + dots + '</span></span>' +
-      '<button class="buy">' + (max ? 'ماكس' : '🪙 ' + cost) + '</button>';
+      '<button class="buy">' + (max ? t('max') : '🪙 ' + cost) + '</button>';
     const btn = card.querySelector('.buy');
     btn.disabled = max || save.coins < cost;
     btn.addEventListener('click', () => {
@@ -1919,7 +2036,7 @@ function renderShop(){
       save.coins -= cost;
       save.up[u.k] = l + 1;
       persist(); applyUpgrades(); renderShop(); syncHud(); sndBuy();
-      showCombo('اتطور! ' + u.nm + ' ' + u.ico);
+      showCombo(t('shop') + ': ' + t(u.key2) + ' ' + u.ico);
     });
     list.appendChild(card);
   });
@@ -1930,16 +2047,16 @@ function openShop(){ renderShop(); el('shop').classList.remove('hidden'); }
 function renderLevels(){
   const grid = el('lvGrid');
   grid.innerHTML = '';
-  THEMES.forEach((t, i) => {
+  THEMES.forEach((th, i) => {
     const locked = i >= save.unlocked;
     const best = save.best['L' + i] || 0;
     const st = save.stars['L' + i] || 0;
     const b = document.createElement('button');
     b.className = 'lvlcard' + (i === G.level ? ' on' : '') + (locked ? ' locked' : '') + (i === THEMES.length - 1 ? ' wide' : '');
     b.innerHTML = '<span class="no">' + (i+1) + '</span>' +
-      '<span class="em">' + (locked ? '🔒' : t.emoji) + '</span>' +
-      '<span class="nm">' + t.label + '</span>' +
-      '<span class="bs">' + (locked ? 'مقفول' : 'أحسن ' + Math.round(best) + ' م · ⭐ ' + st + '/3') + '</span>';
+      '<span class="em">' + (locked ? '🔒' : th.emoji) + '</span>' +
+      '<span class="nm">' + thLabel(th) + '</span>' +
+      '<span class="bs">' + (locked ? t('locked') : t('bestOf') + Math.round(best) + ' ' + t('m') + ' · ⭐ ' + st + '/3') + '</span>';
     b.disabled = locked;
     b.addEventListener('click', () => { if (!locked){ sndUi(); startRun(i); } });
     grid.appendChild(b);
@@ -1991,12 +2108,12 @@ function onUp(e){
     aimDrag = null;
     powerWrap.style.opacity = '0';
     car.position.y = 0;
-    if (p < 0.08){ showHint('اسحب أكتر 💪'); powerWrap.style.opacity = '1'; return; }
+    if (p < 0.08){ showHint(t('pullMore')); powerWrap.style.opacity = '1'; return; }
     G.v = (8 + 26 * p) * carSpeedMul();
     G.mode = 'run';
     sndJump(); engineStart();
     hintEl.style.opacity = '0';
-    showHint('خد بالك من الحفر والرمبات', 2200);
+    showHint(t('dodgeHint'), 2200);
   } else if (G.mode === 'run'){
     stickId = null; G.stickX = 0; stickEl.style.opacity = '0';
   }
@@ -2069,7 +2186,7 @@ function land(){
   for (const p of pits){ if (G.s > p.s0 && G.s < p.s1){ crash('pit'); return; } }
 }
 function update(dt){
-  const t = performance.now() * 0.001;
+  const nowS = performance.now() * 0.001;
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 2.2);
   if (G.mode === 'run'){
     let decel = carDecay() * G.v + DECAY_C;
@@ -2081,7 +2198,7 @@ function update(dt){
       decel += 5.0;
       if (G.v > OFFROAD_CLAMP) G.v -= (G.v - OFFROAD_CLAMP) * 3.2 * dt;
       G.shake = Math.max(G.shake, 0.3);
-      if (!G.offHint){ G.offHint = true; showHint('ارجع للطريق! العشب بيبطّأك 🌿', 1700); }
+      if (!G.offHint){ G.offHint = true; showHint(t('offroad'), 1700); }
     } else if (G.offHint){ G.offHint = false; G.grace = 0; }
     G.v -= decel * dt;
     if (G.v < 0) G.v = 0;
@@ -2104,7 +2221,7 @@ function update(dt){
       for (const rp of ramps){
         if (!rp.used && !G.air && G.s > rp.s + rp.len - 1.2 && G.s < rp.s + rp.len + 3.2){
           rp.used = true; G.air = true; G.y = rp.h; G.vy = 9.5 + Math.min(7, G.v * 0.22);
-          G.shake = 0.35; showCombo('نطة! 🚀'); sndJump();
+          G.shake = 0.35; showCombo(t('jumpMsg')); sndJump();
         } else if (G.s > rp.s && G.s < rp.s + rp.len){
           ride = rp;
         }
@@ -2130,12 +2247,12 @@ function update(dt){
           const depth = Math.min(-du, -ds);
           if (depth < 0.34 && G.grace <= 0){
             G.v *= 0.8; G.uVel += (o.u > G.u ? -3.4 : 3.4); G.grace = 0.45; G.shake = 0.9;
-            showCombo('خبطة خفيفة!');
+            showCombo(t('light'));
           } else if (G.grace <= 0){ crash('hit'); break; }
         }
         if (!o.near && !G.air && Math.abs(o.s - G.s) < 2.2 && Math.abs(o.u - G.u) < o.w + 2.6 && Math.abs(o.u - G.u) > o.w*0.9 + 0.7){
           o.near = true; G.combo++; G.coins += 2; G.v += 0.9; sndNear();
-          showCombo('قريب! ×' + G.combo);
+          showCombo(t('near') + G.combo);
         }
       }
       for (const mv of movers){
@@ -2150,7 +2267,7 @@ function update(dt){
         mv.m.rotation.y = Math.atan2(pathAt(mv.s).tg.x, pathAt(mv.s).tg.z);
         if (Math.abs(mv.s - G.s) < mv.l*0.9 + 0.8 && Math.abs(mv.u - G.u) < mv.w*0.9 + 0.55 && G.y < mv.y + mv.h * 0.85 && G.y + 1.1 > mv.y) crash('hit');
       }
-      updateW1Obstacles(dt, t);
+      updateW1Obstacles(dt, nowS);
       for (const c of coinList){
         if (c.got) continue;
         if (Math.abs(c.s - G.s) < 1.7 && Math.abs(c.u - G.u) < COIN_R && Math.abs(G.y + 0.6 - 1.5) < 1.7){
@@ -2163,7 +2280,7 @@ function update(dt){
         if (Math.abs(st.s - G.s) < 2.2 && Math.abs(st.u - G.u) < 2.0 && Math.abs(G.y + 0.9 - st.y) < 1.6){
           st.got = true; G.stars++; G.coins += 10; sndStar();
           if (st.m) st.m.visible = false;
-          showCombo('نجمة! ⭐ ' + G.stars + '/3');
+          showCombo(t('starMsg') + ' ' + G.stars + '/3');
         }
       }
       G.time += dt;
@@ -2191,8 +2308,8 @@ function update(dt){
     c.g.position.y = Math.abs(Math.sin(t * 2.1 + c.phase)) * c.amp;
   }
   updateLampLights();
-  for (const c of coinList){ if (!c.got && c.m) c.m.rotation.y = t * 3; }
-  for (const st of stars){ if (!st.got && st.m){ st.m.rotation.y = t * 1.6; st.m.position.y = st.y + Math.sin(t*2)*0.35; } }
+  for (const c of coinList){ if (!c.got && c.m) c.m.rotation.y = nowS * 3; }
+  for (const st of stars){ if (!st.got && st.m){ st.m.rotation.y = nowS * 1.6; st.m.position.y = st.y + Math.sin(nowS*2)*0.35; } }
   updateCamera(dt, false);
 }
 
@@ -2209,13 +2326,13 @@ window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 
 el('boostBtn').addEventListener('click', () => {
   if (G.mode !== 'run' || !G.boostReady) return;
-  if (G.energy < 0.34) { showCombo('الطاقة مش كفاية ⚡'); return; }
+  if (G.energy < 0.34) { showCombo(t('noEnergy')); return; }
   G.energy -= 0.34;
   G.boostReady = false; G.boostT = 0.5;
   G.v += 12 * carBoostMul();
   sndBoost();
   el('boostBtn').disabled = true;
-  showCombo('بوست! 🚀');
+  showCombo(t('boostMsg'));
   setTimeout(() => { el('boostBtn').disabled = false; G.boostReady = true; }, 1400);
 });
 el('jumpBtn').addEventListener('click', () => {
@@ -2246,6 +2363,7 @@ el('garageBtn').addEventListener('click', () => { sndUi(); openGarage(); });
 el('garageBtn2').addEventListener('click', () => { sndUi(); openGarage(); });
 el('garageClose').addEventListener('click', () => { sndUi(); el('garage').classList.add('hidden'); renderLevels(); });
 el('shopBtn2').addEventListener('click', () => { sndUi(); openShop(); });
+el('langBtn').addEventListener('click', () => { sndUi(); toggleLang(); });
 el('shopClose').addEventListener('click', () => { sndUi(); el('shop').classList.add('hidden'); renderLevels(); });
 el('sndBtn').textContent = save.mute ? '🔇' : '🔊';
 el('sndBtn').addEventListener('click', () => {
@@ -2262,6 +2380,7 @@ resize();
 const startIdx = Math.max(0, Math.min(Math.min(save.level || 0, save.unlocked - 1), THEMES.length - 1));
 startRun(startIdx);
 el('loader').classList.add('hidden');
+applyLang();
 
 let last = 0;
 function loop(ts){
