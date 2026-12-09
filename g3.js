@@ -1,3 +1,40 @@
+  if (!AC) return;
+  noiseHit(aNow() + (when || 0), dur, vol || 0.22, freq || 900, q || 0.9);
+}
+
+/* ================= ENGINE ================= */
+function engineStart(){
+  if (!AC || eng) return;
+  const t = AC.currentTime;
+  const o1 = AC.createOscillator(); o1.type = 'sawtooth';
+  const o2 = AC.createOscillator(); o2.type = 'square';
+  const o3 = AC.createOscillator(); o3.type = 'sawtooth';
+  const sub = AC.createOscillator(); sub.type = 'sine';
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.Q.value = 7;
+  const grit = AC.createWaveShaper();
+  const curve = new Float32Array(256);
+  for (let i = 0; i < 256; i++){ const x = i / 128 - 1; curve[i] = Math.tanh(x * 2.6); }
+  grit.curve = curve;
+  const g = AC.createGain(); g.gain.value = 0.0001;
+  const trem = AC.createGain(); trem.gain.value = 1;
+  const lfo = AC.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 11;
+  const lfoG = AC.createGain(); lfoG.gain.value = 0.14;
+  lfo.connect(lfoG); lfoG.connect(trem.gain);
+  o1.frequency.value = 60; o2.frequency.value = 30; o3.frequency.value = 61; sub.frequency.value = 15;
+  o1.connect(lp); o2.connect(lp); o3.connect(lp); lp.connect(grit); grit.connect(trem);
+  sub.connect(trem);
+  trem.connect(g); g.connect(engBus);
+  o1.start(t); o2.start(t); o3.start(t); sub.start(t); lfo.start(t);
+  eng = { o1, o2, o3, sub, lp, g, lfo, boost: 0 };
+  g.gain.setTargetAtTime(0.11, t, 0.2);
+}
+function engineUpdate(v){
+  if (!eng || !AC) return;
+  const t = AC.currentTime;
+  const b = eng.boost;
+  const sp = Math.max(0, v);
+  const f = (46 + sp * 4.6) * (1 + b * 0.45);
+  eng.o1.frequency.setTargetAtTime(f, t, 0.07);
   eng.o2.frequency.setTargetAtTime(f * 0.5, t, 0.07);
   eng.o3.frequency.setTargetAtTime(f * 1.007, t, 0.07);
   eng.sub.frequency.setTargetAtTime(f * 0.25, t, 0.09);
@@ -388,7 +425,7 @@ function carOwned(key){ return key === 'racerx' || !!(save.owned && save.owned[k
 function applyCar(){
   CAR = CARS.find(c => c.key === save.car) || CARS[0];
   if (!carOwned(CAR.key)) CAR = CARS[0];
-  const want = CAR.model || 'c_racer';
+  const want = 'v2:' + CAR.key;
   if (car.userData.modelKey !== want){ buildCar(); return; }
   // paint the body (primitive fallback only)
   if (car && car.userData.paint) car.userData.paint.forEach(m => m.material.color.setHex(CAR.body));
