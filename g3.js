@@ -1,3 +1,26 @@
+  s.stop(t + dur + 0.02);
+  return s;
+}
+function noiseHit(t, dur, vol, freq, q, type, rate){
+  const s = noiseSrc(t, dur, rate);
+  const f = AC.createBiquadFilter(); f.type = type || 'bandpass';
+  f.frequency.setValueAtTime(freq, t); f.Q.value = q || 1;
+  const g = AC.createGain(); env(g, t, vol, 0.003, dur);
+  s.connect(f); f.connect(g); g.connect(sfxBus);
+  return f;
+}
+function tone(f, dur, type, vol, f2, when){
+  if (!AC) return;
+  const t0 = aNow() + (when || 0);
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'square';
+  o.frequency.setValueAtTime(f, t0);
+  if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
+  env(g, t0, vol || 0.18, 0.006, dur);
+  o.connect(g); g.connect(sfxBus);
+  o.start(t0); o.stop(t0 + dur + 0.03);
+}
+function noiseBurst(dur, vol, freq, q, when){
   if (!AC) return;
   noiseHit(aNow() + (when || 0), dur, vol || 0.22, freq || 900, q || 0.9);
 }
