@@ -13,7 +13,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#120a26;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;touch-action:none;user-select:none}
 canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
-.ui{position:fixed;inset:0;pointer-events:none;direction:rtl;color:#fff}
+.ui{position:fixed;inset:0;pointer-events:none;direction:inherit;color:#fff}
 .hidden{display:none!important}
 .ic{width:1.05em;height:1.05em;vertical-align:-0.16em;display:inline-block}
 #dist{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,.55)}
@@ -110,6 +110,8 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #garageCoins{font-size:15px;font-weight:900;color:#ffd166;background:rgba(255,209,102,.14);border:2px solid rgba(255,209,102,.35);border-radius:999px;padding:4px 14px}
 #garageList{width:100%;max-width:390px;display:flex;flex-direction:column;gap:7px}
 #loader{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#120a26;color:#fff;font-weight:800;letter-spacing:2px;font-size:13px;z-index:50}
+html[dir="ltr"] .lvlcard,html[dir="ltr"] .upcard,html[dir="ltr"] .carcard{text-align:left}
+html[dir="ltr"] #topRight{align-items:flex-start}
 </style>
 </head>
 <body>
