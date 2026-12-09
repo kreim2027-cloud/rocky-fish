@@ -1073,3 +1073,47 @@ function buildCrowd(seed){
       const u = side * (roadHalfAt(s) + 2.6 + r() * 5.5);
       const p = worldAt(s + r() * step * 0.6, u, new THREE.Vector3());
       const yaw = Math.atan2(pathAt(s).tg.x, pathAt(s).tg.z) + (side > 0 ? -1.3 : 1.3) + (r() - 0.5) * 0.8;
+      const g = person(p, yaw, 0.85 + r() * 0.4, r);
+      crowd.push({ g, phase: r() * 6.28, amp: 0.06 + r() * 0.1 });
+      if (r() < 0.3){
+        const q = worldAt(s + r() * step * 0.6, u + side * (1.4 + r()), new THREE.Vector3());
+        const g2 = person(q, yaw + (r() - 0.5), 0.8 + r() * 0.35, r);
+        crowd.push({ g: g2, phase: r() * 6.28, amp: 0.05 + r() * 0.08 });
+      }
+    }
+  }
+}
+
+function buildLamps(seed){
+  lampPosts = [];
+  const r = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(seed + 91);
+  const step = 46;
+  for (let s = 34; s < LEVEL_LEN - 20; s += step){
+    const side = (Math.round(s / step) % 2) ? 1 : -1;
+    const u = side * (roadHalfAt(s) + 2.0);
+    const p = worldAt(s, u, new THREE.Vector3());
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 6.2, 8), mat(0x3a3646));
+    post.position.set(p.x, 3.1, p.z); post.castShadow = true; worldGroup.add(post);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.16, 0.16), mat(0x3a3646));
+    arm.position.set(p.x - side * 0.7, 6.1, p.z);
+    arm.rotation.y = Math.atan2(pathAt(s).tg.x, pathAt(s).tg.z);
+    worldGroup.add(arm);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), new THREE.MeshBasicMaterial({color:0xfff2b0}));
+    bulb.position.set(p.x - side * 1.35, 5.95, p.z); worldGroup.add(bulb);
+    const halo = new THREE.Mesh(new THREE.CircleGeometry(1.5, 14), new THREE.MeshBasicMaterial({color:0xffe8a0, transparent:true, opacity:0.16, depthWrite:false}));
+    halo.position.copy(bulb.position); worldGroup.add(halo);
+    glowSprite(bulb.position.x, bulb.position.y, bulb.position.z, 2.8, worldGroup);
+    lampPosts.push({ s, pos: new THREE.Vector3(p.x - side * 1.35, 5.9, p.z), halo });
+  }
+}
+
+function buildLampLights(){
+  for (const L of lampLights){ scene.remove(L); }
+  lampLights = [];
+  const n = theme.interior ? 4 : 3;
+  for (let i = 0; i < n; i++){
+    const L = theme.interior ? new THREE.PointLight(0xffe3b8, 0, 95, 1.5) : new THREE.PointLight(0xffdca0, 0, 26, 1.6);
+    scene.add(L);
+    lampLights.push(L);
+  }
+}
