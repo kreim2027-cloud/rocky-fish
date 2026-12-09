@@ -1,27 +1,3 @@
-  const arms = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.16, 0.18), mat(shirt));
-  arms.position.set(0, 1.12, 0); g.add(arms);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), mat(skin));
-  head.position.y = 1.5; g.add(head);
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.27, 10, 6, 0, 6.28, 0, 1.3), mat(hair));
-  cap.position.y = 1.55; g.add(cap);
-  g.position.set(p.x, 0, p.z);
-  g.rotation.y = yaw;
-  g.scale.setScalar(sc);
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  worldGroup.add(g);
-  return g;
-}
-
-function buildCrowd(seed){
-  crowd = [];
-  const r = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(seed + 77);
-  const step = theme.len > 700 ? 19 : 16;
-  for (let s = 60; s < LEVEL_LEN - 40; s += step){
-    for (const side of [-1, 1]){
-      if (r() > 0.72) continue;
-      const u = side * (roadHalfAt(s) + 2.6 + r() * 5.5);
-      const p = worldAt(s + r() * step * 0.6, u, new THREE.Vector3());
-      const yaw = Math.atan2(pathAt(s).tg.x, pathAt(s).tg.z) + (side > 0 ? -1.3 : 1.3) + (r() - 0.5) * 0.8;
       const g = person(p, yaw, 0.85 + r() * 0.4, r);
       crowd.push({ g, phase: r() * 6.28, amp: 0.06 + r() * 0.1 });
       if (r() < 0.3){
@@ -306,6 +282,64 @@ Object.assign(PROPS, {
   phone: propPhone, stapler: propStapler, chairDesk: propChair, bookcase: propBookcase, laptop: propLaptop, bin: propBin
 });
 
+
+/* ---- flat desk clutter, batched into one instanced mesh per sheet type ---- */
+function scatterDecals(seed, texFn, count, uMin, uMax, sizeMin, sizeMax, y){
+  const tex = makeTex(texFn, 128);
+  const geo = new THREE.PlaneGeometry(1, 1);
+  geo.rotateX(-Math.PI / 2);
+  const matr = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.86, metalness: 0.0 });
+  const inst = new THREE.InstancedMesh(geo, matr, count);
+  const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(),
+        pos = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const rr = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(seed);
+  for (let i = 0; i < count; i++){
+    const s = 16 + rr() * (LEVEL_LEN - 40);
+    const side = rr() < 0.5 ? -1 : 1;
+    const u = side * (uMin + rr() * (uMax - uMin));
+    const p = worldAt(s, u, new THREE.Vector3());
+    const w = sizeMin + rr() * (sizeMax - sizeMin);
+    pos.set(p.x, y + rr() * 0.012, p.z);
+    q.setFromAxisAngle(up, rr() * 6.283);
+    sc.set(w, 1, w * (0.62 + rr() * 0.7));
+    mm.compose(pos, q, sc);
+    inst.setMatrixAt(i, mm);
+  }
+  inst.instanceMatrix.needsUpdate = true;
+  worldGroup.add(inst);
+  return inst;
+}
+function paperSheetTex(g, n){
+  g.fillStyle = '#fbf7ea'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 260; i++){
+    g.fillStyle = ['#f4eedb', '#fffdf2'][(Math.random() * 2) | 0];
+    g.globalAlpha = 0.18 + Math.random() * 0.3;
+    g.fillRect(Math.random() * n, Math.random() * n, 1 + Math.random() * 3, 1 + Math.random() * 2);
+  }
+  g.globalAlpha = 1;
+  g.strokeStyle = '#9fb8d0'; g.lineWidth = 1.2; g.globalAlpha = 0.55;
+  for (let k = 0; k < 9; k++){
+    const y = n * (0.16 + k * 0.088);
+    g.beginPath(); g.moveTo(n * 0.12, y); g.lineTo(n * (0.6 + Math.random() * 0.28), y); g.stroke();
+  }
+  g.globalAlpha = 1;
+  const sh = g.createLinearGradient(0, 0, n, 0);
+  sh.addColorStop(0, 'rgba(120,92,58,0.18)'); sh.addColorStop(0.08, 'rgba(120,92,58,0)');
+  sh.addColorStop(0.92, 'rgba(120,92,58,0)'); sh.addColorStop(1, 'rgba(120,92,58,0.18)');
+  g.fillStyle = sh; g.fillRect(0, 0, n, n);
+}
+function stickyNoteTex(g, n){
+  g.fillStyle = '#ffd166'; g.fillRect(0, 0, n, n);
+  g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(0, 0, n, n * 0.12);
+  g.strokeStyle = '#c9a23f'; g.lineWidth = 1.5; g.strokeRect(0.75, 0.75, n - 1.5, n - 1.5);
+  g.strokeStyle = '#6b5a2a'; g.globalAlpha = 0.55; g.lineWidth = 1.6;
+  for (let k = 0; k < 4; k++){
+    const y = n * (0.3 + k * 0.16);
+    g.beginPath(); g.moveTo(n * 0.16, y); g.lineTo(n * (0.62 + Math.random() * 0.2), y); g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
 /* ---- the desk itself, and the room it sits in ---- */
 function buildInterior(seed){
   lampPosts = [];
@@ -436,33 +470,46 @@ function buildInterior(seed){
     fr++;
   }
 
-  // ---- landmarks big enough to read at speed, alternating sides ----
-  const LANDMARKS = [propDeskLamp, propMonitor, propChair, propBookcase, propKeyboard,
-                     propDeskLamp, propBookStack, propPlantDesk, propLaptop, propMug,
-                     propBin, propPencilCup, propStapler, propPhone, propStickyNotes, propPaperStack];
+  // ---- dense desk clutter either side of the road, so the desk never reads empty ----
+  const LANDMARKS = [propDeskLamp, propMonitor, propChair, propBookcase, propPencilCup,
+                     propDeskLamp, propBookStack, propPlantDesk, propMug, propStapler,
+                     propBin, propPencilCup, propPhone, propMonitor, propStickyNotes, propPaperStack];
+  /* tall props stand further back so they frame the road instead of blocking the view ahead */
+  const TALL = new Set([propDeskLamp, propMonitor, propChair, propBookcase, propPencilCup, propPlantDesk]);
   let k = 0;
-  for (let s = 38; s < LEVEL_LEN - 40; s += 46){
-    const side = (k % 2) ? 1 : -1;
-    const u = side * (10.5 + r() * 2.5);
-    const sUse = s + r() * 8;
-    const p = worldAt(sUse, u, new THREE.Vector3());
-    const fn = LANDMARKS[k % LANDMARKS.length];
-    const sc = 2.4 + r() * 0.9;
-    const tgu = pathAt(sUse).tg;
-    const face = faceRoad(side, tgu);
-    const h = fn(p, sc, r, face) || 6;
-    if (fn === propDeskLamp) lampPosts.push({ s: sUse, pos: new THREE.Vector3(p.x, h * 0.94, p.z) });
-    k++;
+  for (let s = 30; s < LEVEL_LEN - 40; s += 33){
+    for (const side of [-1, 1]){
+      if (r() > 0.86) continue;
+      const sUse = s + r() * 15;
+      const sc = 2.2 + r() * 1.2;
+      const fn = LANDMARKS[k % LANDMARKS.length];
+      const u = side * (ROAD_HALF + 1.4 + 1.75 * sc + (TALL.has(fn) ? 4.2 : 0) + r() * 3.4);
+      const p = worldAt(sUse, u, new THREE.Vector3());
+      const tgu = pathAt(sUse).tg;
+      const h = fn(p, sc, r, faceRoad(side, tgu)) || 6;
+      if (fn === propDeskLamp) lampPosts.push({ s: sUse, pos: new THREE.Vector3(p.x, h * 0.94, p.z) });
+      k++;
+    }
   }
-  const SMALL = [propClip, propStickyNotes, propPaperStack, propMouse, propEraserBig];
-  let m = 0;
-  for (let s = 24; s < LEVEL_LEN - 20; s += 23){
-    const side = (m % 2) ? 1 : -1;
-    const u = side * (6.4 + r() * 2.2);
-    const p = worldAt(s + r() * 9, u, new THREE.Vector3());
-    SMALL[m % SMALL.length](p, 1.1 + r() * 0.7, r);
-    m++;
+  const MID = [propBookStack, propStapler, propStickyNotes, propPaperStack,
+               propEraserBig, propClip, propPhone, propClip, propStickyNotes, propPaperStack,
+               propEraserBig, propStapler];
+  let m2 = 0;
+  for (let s = 18; s < LEVEL_LEN - 18; s += 13){
+    for (const side of [-1, 1]){
+      if (r() > 0.64) continue;
+      const sUse = s + r() * 10;
+      const sc2 = 1.3 + r() * 1.1;
+      const u = side * (ROAD_HALF + 1.2 + 1.15 * sc2 + r() * 5.0);
+      const p = worldAt(sUse, u, new THREE.Vector3());
+      MID[m2 % MID.length](p, sc2, r);
+      m2++;
+    }
   }
+  /* flat clutter on the desk surface: one instanced draw per sheet type, so the
+     surface is busy without adding draw calls */
+  scatterDecals(seed + 11, paperSheetTex, 280, ROAD_HALF + 1.1, 17.8, 1.5, 4.8, 0.05);
+  scatterDecals(seed + 23, stickyNoteTex, 160, ROAD_HALF + 0.9, 17.0, 0.9, 2.1, 0.062);
   // a mouse mat beside the start, so the desk surface reads immediately
   const mp = worldAt(34, -13.6, new THREE.Vector3());
   if (hasModel('rug')){
@@ -1026,26 +1073,3 @@ function noiseSrc(t, dur, rate){
   s.playbackRate.value = rate || 1;
   s.loop = true;
   s.start(t, Math.random() * 0.9);
-  s.stop(t + dur + 0.02);
-  return s;
-}
-function noiseHit(t, dur, vol, freq, q, type, rate){
-  const s = noiseSrc(t, dur, rate);
-  const f = AC.createBiquadFilter(); f.type = type || 'bandpass';
-  f.frequency.setValueAtTime(freq, t); f.Q.value = q || 1;
-  const g = AC.createGain(); env(g, t, vol, 0.003, dur);
-  s.connect(f); f.connect(g); g.connect(sfxBus);
-  return f;
-}
-function tone(f, dur, type, vol, f2, when){
-  if (!AC) return;
-  const t0 = aNow() + (when || 0);
-  const o = AC.createOscillator(), g = AC.createGain();
-  o.type = type || 'square';
-  o.frequency.setValueAtTime(f, t0);
-  if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
-  env(g, t0, vol || 0.18, 0.006, dur);
-  o.connect(g); g.connect(sfxBus);
-  o.start(t0); o.stop(t0 + dur + 0.03);
-}
-function noiseBurst(dur, vol, freq, q, when){
