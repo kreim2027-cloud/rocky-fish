@@ -1374,7 +1374,7 @@ function buildInterior(seed){
   worldGroup.add(floor);
 
   // ---- the room: continuous wall ribbon each side, shelf underside overhead ----
-  const WALL_U = 52, WALL_LO = -42, WALL_HI = 58, CEIL_Y = 56;
+  const WALL_U = 52, WALL_LO = -42, WALL_HI = 78, CEIL_Y = 76;
   for (const side of [-1, 1]){
     const pos = [], uv = [], idx = [];
     for (let k = 0; k < pts.length; k++){
@@ -1418,6 +1418,10 @@ function buildInterior(seed){
     pane.position.set(p.x, 27, p.z); pane.rotation.y = yaw; worldGroup.add(pane);
     const glow = new THREE.Mesh(new THREE.BoxGeometry(0.2, 34, 38), new THREE.MeshBasicMaterial({ color: 0xdceaf7, transparent: true, opacity: 0.35 }));
     glow.position.set(p.x - 0.5, 27, p.z); glow.rotation.y = yaw; worldGroup.add(glow);
+    const spill = new THREE.Mesh(new THREE.PlaneGeometry(78, 62), new THREE.MeshBasicMaterial({ map: daylightTex(), transparent: true, opacity: 0.75, depthWrite: false }));
+    const sp2 = worldAt(sAt, 50.6, new THREE.Vector3());
+    spill.position.set(sp2.x, 27, sp2.z); spill.rotation.y = yaw + Math.PI / 2;
+    worldGroup.add(spill);
     for (const dy of [-16, 16]){
       const bar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.5, 38), mat(0xe9e2d2));
       bar.position.set(p.x - 0.6, 27 + dy, p.z); bar.rotation.y = yaw; worldGroup.add(bar);
@@ -1426,6 +1430,34 @@ function buildInterior(seed){
     mull.position.set(p.x - 0.6, 27, p.z); mull.rotation.y = yaw; worldGroup.add(mull);
     const sill = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.2, 40), mat(0xe9e2d2));
     sill.position.set(p.x - 1.0, 10.5, p.z); sill.rotation.y = yaw; worldGroup.add(sill);
+  }
+
+  // hanging lamps over the desk, so the upper band has shape
+  for (let sAt = 90; sAt < LEVEL_LEN - 40; sAt += 150){
+    const p = worldAt(sAt, 0, new THREE.Vector3());
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 16, 6), mat(0x2b2f3a));
+    cord.position.set(p.x, CEIL_Y - 8, p.z); worldGroup.add(cord);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(5.2, 4.4, 16, 1, true), mat(0x2f6f8f));
+    shade.position.set(p.x, CEIL_Y - 17.5, p.z); worldGroup.add(shade);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(1.5, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
+    bulb.position.set(p.x, CEIL_Y - 19.4, p.z); worldGroup.add(bulb);
+    const pool = new THREE.PointLight(0xffe9b8, 9, 60, 1.6);
+    pool.position.set(p.x, CEIL_Y - 20, p.z); worldGroup.add(pool);
+  }
+  // framed pictures on the walls
+  const FRAMES = [0x8a6a44, 0x3f6fb0, 0x7d4bb0];
+  let fr = 0;
+  for (let sAt = 55; sAt < LEVEL_LEN - 60; sAt += 96){
+    const side = (fr % 2) ? -1 : 1;
+    const wp = worldAt(sAt, side * (WALL_U - 1.2), new THREE.Vector3());
+    const yaw = Math.atan2(pathAt(sAt).tg.x, pathAt(sAt).tg.z);
+    const w = 16, h = 12;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.6, h + 2.4, w + 2.4), mat(FRAMES[fr % FRAMES.length]));
+    frame.position.set(wp.x, 26, wp.z); frame.rotation.y = yaw; worldGroup.add(frame);
+    const inward = worldAt(sAt, side * (WALL_U - 1.7), new THREE.Vector3());
+    const pic = new THREE.Mesh(new THREE.BoxGeometry(0.35, h, w), new THREE.MeshBasicMaterial({ color: 0xdfe8f2 }));
+    pic.position.set(inward.x, 26, inward.z); pic.rotation.y = yaw; worldGroup.add(pic);
+    fr++;
   }
 
   // ---- landmarks big enough to read at speed, alternating sides ----
@@ -1494,6 +1526,15 @@ function deskRoadTexFn(g, n){
   g.strokeStyle = '#e0909f'; g.lineWidth = 3;
   g.beginPath(); g.moveTo(n * 0.17, 0); g.lineTo(n * 0.17, n); g.stroke();
 }
+function daylightTex(){
+  return makeTex((g, n) => {
+    const grd = g.createRadialGradient(n / 2, n / 2, n * 0.05, n / 2, n / 2, n * 0.52);
+    grd.addColorStop(0, 'rgba(255,252,240,0.95)');
+    grd.addColorStop(0.55, 'rgba(255,250,232,0.45)');
+    grd.addColorStop(1, 'rgba(255,250,232,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, n, n);
+  }, 128);
+}
 function wallTex(){
   return makeTex((g, n) => {
     g.fillStyle = '#d3c2a4'; g.fillRect(0, 0, n, n);
@@ -1511,9 +1552,9 @@ function wallTex(){
 }
 function shelfTex(){
   return makeTex((g, n) => {
-    g.fillStyle = '#7b5636'; g.fillRect(0, 0, n, n);
+    g.fillStyle = '#a98a63'; g.fillRect(0, 0, n, n);
     for (let i = 0; i < 40; i++){
-      g.strokeStyle = ['#6b4a2d', '#8a6440', '#5e3f26'][(Math.random() * 3) | 0];
+      g.strokeStyle = ['#9a7b56', '#b99a72', '#8d6f4c'][(Math.random() * 3) | 0];
       g.globalAlpha = 0.45; g.lineWidth = 1 + Math.random() * 3;
       const y = Math.random() * n;
       g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(n * 0.3, y + 8, n * 0.7, y - 8, n, y); g.stroke();
@@ -1900,8 +1941,8 @@ function applyLang(){
   const html = (id, h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; };
   html('shopHead', d.shop + ' ' + ICON.wrench); html('shopClose', d.shopClose);
   html('garageHead', d.garage + ' ' + ICON.car); html('garageClose', d.garageClose);
-  html('shopBtn', ICON.wrench + ' ' + d.shopBtn); html('shopBtn2', ICON.wrench + ' ' + d.shopBtn);
-  html('garageBtn', ICON.car + ' ' + d.carsBtn); html('garageBtn2', ICON.car + ' ' + d.carsBtn);
+  set('shopBtn', d.shopBtn); set('shopBtn2', d.shopBtn);
+  set('garageBtn', d.carsBtn); set('garageBtn2', d.carsBtn);
   set('againBtn', d.again); set('nextBtn', d.next);
   set('resLbl', d.distance); set('resCollected', d.collected);
   set('distUnit', d.meter);
@@ -2573,4 +2614,4 @@ function loop(ts){
 requestAnimationFrame(loop);
 </script>
 </body>
-                 </html>
+  </html>
