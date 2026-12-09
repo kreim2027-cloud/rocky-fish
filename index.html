@@ -157,7 +157,7 @@ function setSky(t){
   hemi.groundColor.setHex(t.hemiGround || 0x5d7a3a);
 }
 
-const ROAD_HALF = 4.6;
+const ROAD_HALF = 5.0;
 let LEVEL_LEN = 420;
 const STEP = 4;
 const rnd = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(12345);
@@ -328,15 +328,15 @@ function gShroom(){ const g=new THREE.Group(); const s=cyl(0.7,0.8,2,10,0xf3e6c8
 function gRoot(){ const g=new THREE.Group(); const r=cyl(0.5,0.5,5,8,0x6f452c); r.rotation.z=Math.PI/2; r.position.y=0.6; g.add(r); const r2=cyl(0.35,0.35,3,8,0x5c3a24); r2.rotation.set(0,0.7,Math.PI/2); r2.position.set(0.8,0.5,0.8); g.add(r2); return g; }
 
 const KINDS = {
-  can:{w:1.7,l:1.7,make:gCan}, block:{w:2.4,l:1.7,make:gBlock}, bucket:{w:2.0,l:2.0,make:gBucket},
-  pinecone:{w:1.9,l:2.4,make:gPine}, hose:{w:3.0,l:1.5,make:gHose},
-  hay:{w:2.2,l:1.8,make:gHay}, nest:{w:1.8,l:1.5,make:gNest}, egg:{w:1.0,l:1.0,make:gEgg},
-  feeder:{w:1.6,l:1.6,make:gFeeder}, trough:{w:2.4,l:1.4,make:gTrough}, perch:{w:3.0,l:1.0,make:gPerch},
-  pot:{w:1.6,l:1.6,make:gPot}, tray:{w:1.9,l:1.4,make:gTray}, sack:{w:1.5,l:1.3,make:gSack},
-  vine:{w:1.2,l:1.2,make:gVine}, pipe:{w:3.0,l:1.1,make:gPipe}, crate:{w:2.0,l:1.8,make:gCrate},
-  junction:{w:1.5,l:0.9,make:gJunction}, cone:{w:1.3,l:1.3,make:gCone}, barrel:{w:1.5,l:1.5,make:gBarrel},
-  log:{w:3.2,l:1.4,make:gLog}, stump:{w:2.0,l:2.0,make:gStump}, rock:{w:2.2,l:2.0,make:gRock},
-  shroom:{w:1.8,l:1.8,make:gShroom}, root:{w:2.8,l:1.2,make:gRoot}
+  can:{w:1.0,l:1.0,make:gCan}, block:{w:2.0,l:1.6,make:gBlock}, bucket:{w:1.2,l:1.2,make:gBucket},
+  pinecone:{w:1.1,l:1.1,make:gPine}, hose:{w:1.8,l:1.8,make:gHose},
+  hay:{w:1.9,l:1.5,make:gHay}, nest:{w:1.5,l:1.1,make:gNest}, egg:{w:0.8,l:0.8,make:gEgg},
+  feeder:{w:1.4,l:1.4,make:gFeeder}, trough:{w:2.0,l:1.0,make:gTrough}, perch:{w:2.0,l:0.5,make:gPerch},
+  pot:{w:1.4,l:1.4,make:gPot}, tray:{w:1.6,l:1.1,make:gTray}, sack:{w:1.2,l:1.0,make:gSack},
+  vine:{w:0.9,l:0.9,make:gVine}, pipe:{w:2.2,l:0.8,make:gPipe}, crate:{w:1.7,l:1.5,make:gCrate},
+  junction:{w:1.3,l:0.55,make:gJunction}, cone:{w:1.2,l:1.2,make:gCone}, barrel:{w:1.3,l:1.3,make:gBarrel},
+  log:{w:2.1,l:1.1,make:gLog}, stump:{w:1.6,l:1.6,make:gStump}, rock:{w:2.0,l:1.6,make:gRock},
+  shroom:{w:2.1,l:2.1,make:gShroom}, root:{w:1.9,l:0.8,make:gRoot}
 };
 
 /* ---------- scenery props per theme ---------- */
@@ -417,15 +417,15 @@ const THEMES = [
 let theme = THEMES[0];
 
 function buildGrass(){
-  const count = 420;
+  const count = 950;
   const inst = new THREE.InstancedMesh(new THREE.ConeGeometry(0.55, 1, 4), mat(theme.grassCol), count);
   const d = new THREE.Object3D();
   for (let i=0;i<count;i++){
     const s = 10 + rnd()*LEVEL_LEN;
     const side = rnd()<0.5 ? -1 : 1;
-    const u = side*(ROAD_HALF*2.0 + rnd()*24);
+    const u = side*(ROAD_HALF*1.6 + rnd()*20);
     const p = worldAt(s, u, new THREE.Vector3());
-    const h = 2.5 + rnd()*7;
+    const h = 2.0 + rnd()*6;
     d.position.set(p.x, h/2, p.z);
     d.scale.set(1+rnd()*1.3, h, 1+rnd()*1.3);
     d.rotation.y = rnd()*6.28;
@@ -492,7 +492,7 @@ function buildScenery(){
   for (let i=0;i<12;i++){
     const s = (i/12)*LEVEL_LEN + Math.random()*40;
     const side = Math.random() < 0.5 ? -1 : 1;
-    const u = side * (145 + Math.random()*135);
+    const u = side * (95 + Math.random()*115);
     const p = worldAt(s, u, new THREE.Vector3());
     const h = 40 + Math.random()*45;
     const hill = new THREE.Mesh(new THREE.ConeGeometry(65 + Math.random()*55, h, 6), mat(hillCol));
@@ -514,13 +514,18 @@ function buildScenery(){
   }
 }
 function buildProps(){
-  for (let s=16; s<LEVEL_LEN; s+=12){
+  for (let s=10; s<LEVEL_LEN; s+=6.5){
     const side = rnd()<0.5?-1:1;
-    const u = side*(ROAD_HALF*2.3 + rnd()*20);
+    const u = side*(ROAD_HALF*1.45 + rnd()*13);
     const p = worldAt(s, u, new THREE.Vector3());
     const k = theme.props[(rnd()*theme.props.length)|0];
     const fn = PROPS[k];
-    if (fn) fn(p, 0.85 + rnd()*0.8, rnd);
+    if (fn) fn(p, 0.7 + rnd()*0.7, rnd);
+    if (rnd() < 0.55){
+      const cu = side*(ROAD_HALF*1.15 + rnd()*2.2);
+      const cp = worldAt(s + rnd()*4, cu, new THREE.Vector3());
+      addMesh(propGeos.sphere, mat(theme.grassCol), 0.9 + rnd()*0.9, 0.7 + rnd()*0.6, 0.9 + rnd()*0.9, cp.x, 0.4, cp.z);
+    }
   }
 }
 
@@ -693,18 +698,18 @@ function buildObstacles(seed){
   const r = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(seed+77);
   const kinds = theme.obstacles;
   const blocked = (q) => {
-    for (const rp of ramps) if (q > rp.s - 4 && q < rp.s + rp.len + 2) return true;
-    for (const p of pits) if (q > p.s0 - 4 && q < p.s1 + 5) return true;
+    for (const rp of ramps) if (q > rp.s - 26 && q < rp.s + rp.len + 2) return true;
+    for (const p of pits) if (q > p.s0 - 4 && q < p.s1 + 14) return true;
     for (const pz of pinchZones) if (q > pz.s0 - 12 && q < pz.s1 + 12) return true;
     return false;
   };
-  let s = 72;
+  let s = 150;
   let pattern = 0;
-  const gapBase = 32 + theme.len * 0.026;
   while (s < LEVEL_LEN - 55){
     if (blocked(s) || blocked(s + 7)){ s += 26; continue; }
-    pattern = (pattern + 1) % 5;
-    if (pattern === 4 && s > 150){
+    const prog = Math.min(1, (s - 150) / Math.max(1, LEVEL_LEN * 0.65));
+    pattern = s < 300 ? 0 : (pattern + 1) % 5;
+    if (pattern === 4 && s > 320){
       // moving obstacle
       const k = kinds[(r()*kinds.length)|0];
       const K = KINDS[k];
@@ -712,19 +717,22 @@ function buildObstacles(seed){
       const g = K.make();
       g.traverse(o2 => { if (o2.isMesh) o2.castShadow = true; });
       worldGroup.add(g);
-      movers.push({ k, type, s, u0: (r()-0.5)*2*(ROAD_HALF-2.6), amp: 2.2 + r()*1.8, spd: 0.9 + r()*0.8,
+      movers.push({ k, type, s, u0: (r()-0.5)*1.4, amp: 1.6 + r()*1.2, spd: 0.8 + r()*0.6,
                     phase: r()*6.28, u: 0, y: 0, h: oh(k), w: K.w, l: K.l, m: g, dropped: false, fallV: 0 });
     } else {
       const n = pattern === 1 ? 2 : 1;
       for (let i=0;i<n;i++){
-        const k = kinds[(r()*kinds.length)|0];
+        let k = kinds[(r()*kinds.length)|0];
+        if (pattern === 1){ const small = kinds.filter(x => KINDS[x].w <= 1.6); if (small.length) k = small[(r()*small.length)|0]; }
         const K = KINDS[k];
         let lane;
         const hw = roadHalfAt(s + i*7);
-        if (pattern === 0) lane = (r()-0.5)*2*(hw-2.0);
-        else if (pattern === 1) lane = i===0 ? -(hw-2.0) : (hw-2.0);
+        if (pattern === 0) lane = (r()-0.5)*2*(hw-2.2);
+        else if (pattern === 1) lane = i===0 ? -(hw-1.7) : (hw-1.7);
         else if (pattern === 2) lane = (r()-0.5)*1.2;
         else lane = (r()<0.5 ? -1 : 1) * (hw-2.1);
+        const lim = Math.max(0, hw - K.w - 1.9);
+        if (Math.abs(lane) > lim) lane = (lane < 0 ? -1 : 1) * lim;
         obstacles.push({k, s: s + i*7, u: lane, w: K.w, l: K.l, h: oh(k), m: null, near:false});
       }
     }
@@ -733,7 +741,7 @@ function buildObstacles(seed){
       const u = Math.sin((i/(cnt-1||1))*Math.PI*1.4)*(roadHalfAt(cs)*0.5) + (r()-0.5)*1.1;
       coinList.push({s: cs + i*4.2, u, got:false, m:null});
     }
-    s += gapBase + r()*40;
+    s += (124 - 62*prog) + r()*26;
   }
   for (const o of obstacles){
     const p = worldAt(o.s, o.u, new THREE.Vector3());
@@ -784,17 +792,17 @@ function buildFeatures(seed){
   // pinch sections
   const pinchCount = 2 + (theme.len > 700 ? 1 : 0);
   for (let i=0;i<pinchCount;i++){
-    const s0 = 90 + (i+0.35)*(LEVEL_LEN-200)/pinchCount + r()*40;
+    const s0 = 250 + (i+0.35)*(LEVEL_LEN-380)/pinchCount + r()*40;
     const len = 34 + r()*26;
     pinchZones.push({s0, s1: s0+len, w: 2.5 + r()*0.5, fade: 18});
   }
   // ramps + pits
   const jumpCount = theme.len > 700 ? 3 : 2;
   for (let i=0;i<jumpCount;i++){
-    const s = 150 + (i+0.4)*(LEVEL_LEN-260)/jumpCount + r()*40;
+    const s = 200 + (i+0.4)*(LEVEL_LEN-320)/jumpCount + r()*30;
     const len = 7.5, h = 2.1 + r()*0.5;
     ramps.push({s, len, h});
-    pits.push({s0: s + len + 3.5, s1: s + len + 3.5 + 4.2 + r()*1.2});
+    pits.push({s0: s + len + 4.5, s1: s + len + 4.5 + 4.0 + r()*1.0});
   }
   for (const rp of ramps){
     const c = worldAt(rp.s, 0, new THREE.Vector3());
@@ -813,7 +821,11 @@ function buildFeatures(seed){
   }
   // bumps (speed jolts)
   for (let i=0;i<3;i++){
-    const s = 120 + r()*(LEVEL_LEN-220);
+    const s = 300 + r()*(LEVEL_LEN-400);
+    let clash = false;
+    for (const rp of ramps) if (s > rp.s - 40 && s < rp.s + rp.len + 40) clash = true;
+    for (const p of pits) if (s > p.s0 - 30 && s < p.s1 + 30) clash = true;
+    if (clash) continue;
     bumps.push({s, used:false});
     const c = worldAt(s, 0, new THREE.Vector3());
     const yaw = Math.atan2(pathAt(s).tg.x, pathAt(s).tg.z);
@@ -827,7 +839,7 @@ function buildFeatures(seed){
   }
   // mud patches
   for (let i=0;i<2;i++){
-    const s = 100 + r()*(LEVEL_LEN-200), len = 18 + r()*10;
+    const s = 260 + r()*(LEVEL_LEN-380), len = 18 + r()*10;
     muds.push({s0:s, s1:s+len});
     const c = worldAt(s+len/2, 0, new THREE.Vector3());
     const yaw = Math.atan2(pathAt(s+len/2).tg.x, pathAt(s+len/2).tg.z);
@@ -956,7 +968,7 @@ function applyLevel(i, seed){
   G.level = i;
   buildLevelWorld(i, seed);
   G.s = 6; G.u = 0; G.v = 0; G.y = 0; G.vy = 0; G.air = false;
-  G.coins = 0; G.stars = 0; G.combo = 0; G.crashT = 0; G.shake = 0; G.mud = false; G.crashKind = 'hit';
+  G.coins = 0; G.stars = 0; G.combo = 0; G.crashT = 0; G.shake = 0; G.mud = false; G.crashKind = 'hit'; G.offHint = false; G.grace = 0;
   G.power = 0; G.stickX = 0; G.uVel = 0; G.boostReady = true; G.boostT = 0;
   el('boostBtn').disabled = false;
   placeCar();
@@ -1154,7 +1166,7 @@ function land(){
   if (hard) G.v *= 0.94;
   G.vy = 0;
   for (const o of obstacles){
-    if (Math.abs(o.s - G.s) < o.l + 0.9 && Math.abs(o.u - G.u) < o.w + 0.6){ crash('hit'); return; }
+    if (Math.abs(o.s - G.s) < o.l*0.9 + 0.6 && Math.abs(o.u - G.u) < o.w*0.9 + 0.45){ crash('hit'); return; }
   }
   for (const p of pits){ if (G.s > p.s0 && G.s < p.s1){ crash('pit'); return; } }
 }
@@ -1165,6 +1177,14 @@ function update(dt){
     let decel = DECAY_K * G.v + DECAY_C;
     G.mud = false;
     for (const m of muds){ if (G.s > m.s0 && G.s < m.s1){ G.mud = true; decel += 2.0; } }
+    const edge = roadHalfAt(G.s);
+    const offroad = Math.abs(G.u) > edge - 0.2;
+    if (offroad){
+      decel += 5.0;
+      if (G.v > 15) G.v -= (G.v - 15) * 3.2 * dt;
+      G.shake = Math.max(G.shake, 0.3);
+      if (!G.offHint){ G.offHint = true; showHint('ارجع للطريق! العشب بيبطّأك 🌿', 1700); }
+    } else if (G.offHint){ G.offHint = false; G.grace = 0; }
     G.v -= decel * dt;
     if (G.v < 0) G.v = 0;
     G.s += G.v * dt;
@@ -1173,7 +1193,7 @@ function update(dt){
     const target = G.stickX * STEER_MAX * speedFactor * ctl;
     G.uVel += (target - G.uVel) * Math.min(1, 7.5 * dt * (G.air ? 0.5 : 1));
     G.u += G.uVel * dt;
-    const hw = Math.max(1.6, roadHalfAt(G.s) - 1.0);
+    const hw = roadHalfAt(G.s) + 6.5;
     if (G.u > hw){ G.u = hw; G.uVel *= 0.3; }
     if (G.u < -hw){ G.u = -hw; G.uVel *= 0.3; }
     if (G.air){
@@ -1184,7 +1204,7 @@ function update(dt){
       // ride up a ramp, then launch off the lip
       let ride = null;
       for (const rp of ramps){
-        if (!rp.used && G.s > rp.s && G.s < rp.s + rp.len + 1.6 && G.s >= rp.s + rp.len - 0.9){
+        if (!rp.used && G.s > rp.s + rp.len - 2.5 && G.s < rp.s + rp.len + 2.5 && G.y < 1.2){
           rp.used = true; G.air = true; G.y = rp.h; G.vy = 8.5 + Math.min(8, G.v * 0.2);
           G.shake = 0.35; showCombo('نطة! 🚀');
         } else if (G.s > rp.s && G.s < rp.s + rp.len){
@@ -1204,9 +1224,18 @@ function update(dt){
       for (const w of wheels) w.rotation.x += G.v * dt / 0.52;
       if (driverHead) driverHead.rotation.y = G.stickX * 0.5;
       for (const p of pits){ if (G.s > p.s0 && G.s < p.s1 && G.y < 0.5){ crash('pit'); break; } }
+      if (G.grace > 0) G.grace -= dt;
       for (const o of obstacles){
-        if (Math.abs(o.s - G.s) < o.l + 1.2 && Math.abs(o.u - G.u) < o.w + 0.7 && G.y < o.h * 0.8){ crash('hit'); break; }
-        if (!o.near && !G.air && Math.abs(o.s - G.s) < 2.2 && Math.abs(o.u - G.u) < o.w + 2.6 && Math.abs(o.u - G.u) > o.w + 0.75){
+        const du = Math.abs(o.u - G.u) - (o.w * 0.85 + 0.45);
+        const ds = Math.abs(o.s - G.s) - (o.l * 0.85 + 0.7);
+        if (du < 0 && ds < 0 && G.y < o.h * 0.8){
+          const depth = Math.min(-du, -ds);
+          if (depth < 0.34 && G.grace <= 0){
+            G.v *= 0.8; G.uVel += (o.u > G.u ? -3.4 : 3.4); G.grace = 0.45; G.shake = 0.9;
+            showCombo('خبطة خفيفة!');
+          } else if (G.grace <= 0){ crash('hit'); break; }
+        }
+        if (!o.near && !G.air && Math.abs(o.s - G.s) < 2.2 && Math.abs(o.u - G.u) < o.w + 2.6 && Math.abs(o.u - G.u) > o.w*0.9 + 0.7){
           o.near = true; G.combo++; G.coins += 2; G.v += 0.9;
           showCombo('قريب! ×' + G.combo);
         }
@@ -1221,7 +1250,7 @@ function update(dt){
         const mp = worldAt(mv.s, mv.u, new THREE.Vector3());
         mv.m.position.set(mp.x, mv.y, mp.z);
         mv.m.rotation.y = Math.atan2(pathAt(mv.s).tg.x, pathAt(mv.s).tg.z);
-        if (Math.abs(mv.s - G.s) < mv.l + 1.1 && Math.abs(mv.u - G.u) < mv.w + 0.7 && G.y < mv.y + mv.h * 0.85 && G.y + 1.1 > mv.y) crash('hit');
+        if (Math.abs(mv.s - G.s) < mv.l*0.9 + 0.8 && Math.abs(mv.u - G.u) < mv.w*0.9 + 0.55 && G.y < mv.y + mv.h * 0.85 && G.y + 1.1 > mv.y) crash('hit');
       }
       for (const c of coinList){
         if (c.got) continue;
