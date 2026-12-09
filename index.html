@@ -192,7 +192,7 @@ function setSky(t){
   sunDisc.material.color.setHex(t.sun); sunGlow.material.color.setHex(t.sun);
 }
 
-const ROAD_HALF = 5.0;
+const ROAD_HALF = 4.2;
 let LEVEL_LEN = 420;
 const STEP = 4;
 const rnd = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(12345);
@@ -452,6 +452,7 @@ const THEMES = [
 let theme = THEMES[0];
 
 function buildGrass(){
+  if (theme.noGrass) return;
   const count = 950;
   const inst = new THREE.InstancedMesh(new THREE.ConeGeometry(0.55, 1, 4), mat(theme.grassCol), count);
   const d = new THREE.Object3D();
@@ -471,6 +472,7 @@ function buildGrass(){
   worldGroup.add(inst);
 }
 function buildScenery(){
+  if (theme.key === 'office'){ buildOfficeScenery(); return; }
   const mid = pts[(pts.length/2)|0];
   if (theme.key === 'tunnel'){
     for (let s=0; s<LEVEL_LEN; s+=14){
@@ -783,6 +785,17 @@ function buildObstacles(seed){
     for (const pz of pinchZones) if (q > pz.s0 - 12 && q < pz.s1 + 12) return true;
     return false;
   };
+  if (theme.key === 'office'){
+    buildW1Obstacles(seed);
+    for (let cs = 70; cs < LEVEL_LEN - 70; cs += 30){
+      const cnt = 5;
+      for (let i = 0; i < cnt; i++){
+        const u = Math.sin((i / (cnt - 1)) * Math.PI * 1.3) * (roadHalfAt(cs) * 0.55) + (r() - 0.5) * 0.9;
+        coinList.push({ s: cs + i * 3.6, u, got: false, m: null });
+      }
+    }
+  }
+  if (theme.key !== 'office'){
   let s = 150;
   let pattern = 0;
   while (s < LEVEL_LEN - 55){
@@ -823,6 +836,7 @@ function buildObstacles(seed){
     }
     s += (124 - 62*prog) + r()*26;
   }
+  }
   for (const o of obstacles){
     const p = worldAt(o.s, o.u, new THREE.Vector3());
     const K = KINDS[o.k];
@@ -851,6 +865,7 @@ function buildObstacles(seed){
   const starSpots = [];
   if (ramps.length) starSpots.push({s: ramps[0].s + ramps[0].len + 9, u: 0, y: 5.4});
   if (pinchZones.length) starSpots.push({s: (pinchZones[0].s0 + pinchZones[0].s1)/2, u: (r()<0.5?-1:1)*(pinchZones[0].w*0.5), y: 2.2});
+  if (theme.key === 'office'){ starSpots.push({s: 260, u: -1.6, y: 2.2}); starSpots.push({s: 620, u: 1.6, y: 2.2}); }
   starSpots.push({s: LEVEL_LEN * 0.75, u: (r()-0.5)*4, y: 2.2});
   for (const sp of starSpots){
     const g = new THREE.Group();
@@ -939,7 +954,7 @@ function buildLevelWorld(i, seed){
   setSky(theme);
   clearWorld();
   buildPath(levelSeed);
-  buildFeatures(levelSeed);
+  if (theme.key === 'office'){ ramps = []; pits = []; pinchZones = []; bumps = []; muds = []; } else buildFeatures(levelSeed);
   buildRoad();
   buildRoadLines();
   buildGround();
@@ -1076,6 +1091,353 @@ function buildLandmarks(seed){
     const p = worldAt(s, u, new THREE.Vector3());
     const fn = PROPS[key];
     if (fn) fn(p, 2.6 + r() * 0.9, r);
+  }
+}
+/* ================= WORLD 1: THE GIANT OFFICE ================= */
+/* Every prop below is built from primitives: no external assets. */
+
+function px(p, y, w, h, d, col, ry){ return addMesh(propGeos.box, mat(col), w, h, d, p.x, y, p.z, ry || 0); }
+
+function propBookStack(p, sc, r){
+  const cols = [0xc0392b, 0x2f6fb0, 0x2f8f4a, 0xe0a020, 0x7d4bb0, 0xd9552f];
+  let y = 0;
+  const n = 3 + ((r() * 3) | 0);
+  for (let i = 0; i < n; i++){
+    const h = (0.55 + r() * 0.45) * sc * 2;
+    const w = (2.4 + r() * 1.2) * sc;
+    const d = (3.0 + r() * 0.9) * sc;
+    px(p, y + h / 2, w, h, d, cols[(r() * cols.length) | 0], (r() - 0.5) * 0.5);
+    px(p, y + h + 0.06, w * 0.92, 0.12, d * 0.9, 0xf7f3e3, (r() - 0.5) * 0.5);
+    y += h + 0.1;
+  }
+}
+function propPencilCup(p, sc, r){
+  addMesh(propGeos.cyl, mat(0x3f6fb0), 1.9 * sc, 4.2 * sc, 1.9 * sc, p.x, 2.1 * sc, p.z);
+  addMesh(propGeos.cyl, mat(0x2c4f80), 2.0 * sc, 0.4 * sc, 2.0 * sc, p.x, 4.1 * sc, p.z);
+  const cols = [0xffcc33, 0xe23b3b, 0x2f8f4a, 0xf06292];
+  for (let i = 0; i < 4; i++){
+    const a = (i / 4) * 6.28 + r();
+    const off = 0.55 * sc;
+    addMesh(propGeos.cyl, mat(cols[i]), 0.32 * sc, 6.5 * sc, 0.32 * sc, p.x + Math.cos(a) * off, 6.4 * sc, p.z + Math.sin(a) * off, 0);
+    addMesh(propGeos.cone, mat(0xf0c39a), 0.32 * sc, 0.9 * sc, 0.32 * sc, p.x + Math.cos(a) * off * 1.2, 9.9 * sc, p.z + Math.sin(a) * off * 1.2, 0);
+  }
+}
+function propEraserBig(p, sc, r){
+  px(p, 1.1 * sc, 4.6 * sc, 2.2 * sc, 2.4 * sc, 0xf3c6d0, r() * 0.4);
+  px(p, 1.1 * sc, 4.7 * sc, 1.0 * sc, 2.5 * sc, 0x3f6fb0, r() * 0.4);
+}
+function propRulerBig(p, sc, r){
+  px(p, 0.35 * sc, 3.2 * sc, 0.5 * sc, 16 * sc, 0xf2d98b, r() * 0.3);
+  for (let i = 0; i < 8; i++) px(p, 0.62 * sc, 0.18 * sc, 0.12 * sc, 1.2 * sc, 0x6b5a2a, 0);
+}
+function propDeskLamp(p, sc, r){
+  addMesh(propGeos.cyl, mat(0x2b2f3a), 3.4 * sc, 0.7 * sc, 3.4 * sc, p.x, 0.35 * sc, p.z);
+  addMesh(propGeos.cyl, mat(0x2b2f3a), 0.45 * sc, 9 * sc, 0.45 * sc, p.x, 4.8 * sc, p.z, 0);
+  const shade = addMesh(propGeos.cone, mat(0xe8a33d), 4.6 * sc, 3.2 * sc, 4.6 * sc, p.x + 1.2 * sc, 9.6 * sc, p.z, 0);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.9 * sc, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff2b0 }));
+  bulb.position.set(p.x + 1.2 * sc, 8.3 * sc, p.z); worldGroup.add(bulb);
+  const glow = new THREE.PointLight(0xffd9a0, 12, 42 * sc, 1.5);
+  glow.position.set(p.x + 1.2 * sc, 8.0 * sc, p.z); worldGroup.add(glow);
+}
+function propKeyboard(p, sc, r){
+  px(p, 0.3 * sc, 9 * sc, 0.6 * sc, 4 * sc, 0x3a3646, r() * 0.2);
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 10; j++)
+    px(p, 0.7 * sc, 0.62 * sc, 0.22 * sc, 0.62 * sc, 0xdad7e0, 0);
+}
+function propMug(p, sc, r){
+  addMesh(propGeos.cyl, mat(0xf7f3e3), 2.6 * sc, 3.4 * sc, 2.6 * sc, p.x, 1.7 * sc, p.z);
+  addMesh(propGeos.cyl, mat(0x8a5c2e), 2.2 * sc, 0.2 * sc, 2.2 * sc, p.x, 3.4 * sc, p.z);
+  const h = new THREE.Mesh(new THREE.TorusGeometry(1.0 * sc, 0.22 * sc, 6, 12), mat(0xf7f3e3));
+  h.position.set(p.x + 1.4 * sc, 1.9 * sc, p.z); worldGroup.add(h);
+}
+function propStickyNotes(p, sc, r){
+  const cols = [0xffd166, 0xf06292, 0x7ec850, 0x6fb7e8];
+  for (let i = 0; i < 3; i++)
+    px(p, 0.12 + i * 0.1, 2.6 * sc, 0.1 * sc, 2.6 * sc, cols[i % cols.length], r() * 0.7);
+}
+function propClip(p, sc, r){
+  px(p, 0.9 * sc, 2.4 * sc, 0.35 * sc, 0.5 * sc, 0x2b2f3a, r() * 0.5);
+  px(p, 0.35 * sc, 2.0 * sc, 0.3 * sc, 0.45 * sc, 0x4b5163, r() * 0.5);
+}
+function propPlantDesk(p, sc, r){
+  addMesh(propGeos.cyl, mat(0xc96b4a), 2.4 * sc, 2.6 * sc, 2.4 * sc, p.x, 1.3 * sc, p.z);
+  for (let i = 0; i < 5; i++)
+    addMesh(propGeos.sphere, mat(0x3f8f36), 2.0 * sc, 1.6 * sc, 2.0 * sc, p.x + (r() - 0.5) * 2.4 * sc, 3.2 * sc + r() * 1.6 * sc, p.z + (r() - 0.5) * 2.4 * sc);
+}
+function propMonitor(p, sc, r){
+  px(p, 0.4 * sc, 5.0 * sc, 0.5 * sc, 3.0 * sc, 0x2b2f3a, r() * 0.2);
+  px(p, 4.2 * sc, 9.0 * sc, 5.6 * sc, 0.6 * sc, 0x24222c, r() * 0.2);
+  const scr = new THREE.Mesh(new THREE.BoxGeometry(8.2 * sc, 4.8 * sc, 0.2 * sc), new THREE.MeshBasicMaterial({ color: 0x63d2ff }));
+  scr.position.set(p.x, 4.2 * sc, p.z); worldGroup.add(scr);
+}
+function propPaperStack(p, sc, r){
+  for (let i = 0; i < 6; i++) px(p, 0.08 + i * 0.12, 3.6 * sc, 0.1 * sc, 4.6 * sc, 0xf7f3e3, (r() - 0.5) * 0.25);
+}
+function propMouse(p, sc, r){
+  const m = addMesh(propGeos.sphere, mat(0x3a3646), 1.6 * sc, 0.9 * sc, 2.4 * sc, p.x, 0.5 * sc, p.z);
+}
+
+/* ---- obstacle bodies (world 1) ---- */
+function makePencilRoll(){ const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 9, 10), mat(0xffcc33));
+  body.rotation.z = Math.PI / 2; g.add(body);
+  const wood = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.2, 10), mat(0xf0c39a));
+  wood.rotation.z = -Math.PI / 2; wood.position.x = 5.1; g.add(wood);
+  const lead = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.5, 8), mat(0x24222c));
+  lead.rotation.z = -Math.PI / 2; lead.position.x = 5.6; g.add(lead);
+  const er = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.5, 10), mat(0xf06292));
+  er.rotation.z = Math.PI / 2; er.position.x = -4.7; g.add(er);
+  return g; }
+function makeEraserFall(){ const g = new THREE.Group();
+  const b = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.8, 2.2), mat(0xf3c6d0)); b.position.y = 0.9; g.add(b);
+  const s = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.9, 2.3), mat(0x3f6fb0)); s.position.y = 0.9; g.add(s);
+  return g; }
+function makeSpoonSwing(){ const g = new THREE.Group();
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 9, 8), mat(0xc9ced6));
+  handle.position.y = -4.5; g.add(handle);
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(1.1, 12, 8, 0, 6.28, 0, 2.2), mat(0xc9ced6));
+  bowl.position.y = -9.2; bowl.scale.y = 0.6; g.add(bowl);
+  return g; }
+function makeFanBox(){ const g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.28, 8, 20), mat(0x3a3646)); g.add(ring);
+  for (let i = 0; i < 4; i++){
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 0.9), mat(0xdfe6ea));
+    bl.position.set(Math.cos(i * 1.57) * 1.2, Math.sin(i * 1.57) * 1.2, 0);
+    bl.rotation.z = i * 1.57 + 0.5; g.add(bl);
+  }
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.5, 10), mat(0x2b2f3a));
+  hub.rotation.x = Math.PI / 2; g.add(hub);
+  return g; }
+
+Object.assign(KINDS, {
+  pencil: { w: 0.9, l: 4.5, make: makePencilRoll },
+  eraser: { w: 1.9, l: 1.9, make: makeEraserFall },
+  clip:   { w: 1.2, l: 1.2, make: () => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 1.4), mat(0x2b2f3a)); b.position.y = 0.6; g.add(b); return g; } },
+  mugObs: { w: 1.3, l: 1.3, make: () => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.1, 2.6, 12), mat(0xf7f3e3)); b.position.y = 1.3; g.add(b); return g; } }
+});
+Object.assign(OH, { pencil: 0.9, eraser: 1.9, clip: 1.2, mugObs: 2.6 });
+
+Object.assign(PROPS, {
+  bookStack: propBookStack, pencilCup: propPencilCup, eraserBig: propEraserBig, rulerBig: propRulerBig,
+  deskLamp: propDeskLamp, keyboard: propKeyboard, mug: propMug, stickyNotes: propStickyNotes,
+  clipBig: propClip, plantDesk: propPlantDesk, monitor: propMonitor, paperStack: propPaperStack, mouseProp: propMouse
+});
+
+/* ---- the desk itself: lip, floor far below, office backdrop ---- */
+function buildOfficeScenery(){
+  const mid = pts[(pts.length / 2) | 0];
+  const yaw = Math.atan2(tangents[(pts.length / 2) | 0].x, tangents[(pts.length / 2) | 0].z);
+  // desk lip on both sides, then the drop to the carpet
+  for (let s = 0; s < LEVEL_LEN; s += 4){
+    const tg = pathAt(s).tg, pxv = -tg.z, pzv = tg.x, p = worldAt(s, 0, new THREE.Vector3());
+    const w = 19;
+    for (const side of [-1, 1]){
+      const lip = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.2, 4.2), mat(0x8a5c2e));
+      lip.position.set(p.x + pxv * side * w, -0.5, p.z + pzv * side * w);
+      lip.rotation.y = Math.atan2(tg.x, tg.z);
+      worldGroup.add(lip);
+    }
+  }
+  // carpet floor far below the desk
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1600, 2600), mat(0x3a4152));
+  floor.rotateX(-Math.PI / 2); floor.position.set(mid.x, -42, mid.z);
+  worldGroup.add(floor);
+  for (let i = 0; i < 26; i++){
+    const s = (i / 26) * LEVEL_LEN + Math.random() * 20;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const u = side * (13 + Math.random() * 22);
+    const p = worldAt(s, u, new THREE.Vector3());
+    const kind = Math.random();
+    if (kind < 0.34) propBookStack(p, 2.6 + Math.random() * 2.4, Math.random);
+    else if (kind < 0.55) propMug(p, 2.4 + Math.random() * 2, Math.random);
+    else if (kind < 0.72) propPencilCup(p, 2.2 + Math.random() * 2, Math.random);
+    else if (kind < 0.86) propMonitor(p, 1.6 + Math.random() * 1.2, Math.random);
+    else propPlantDesk(p, 2.4 + Math.random() * 2.4, Math.random);
+  }
+  const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
+  for (let i = 0; i < 6; i++){
+    const cg = new THREE.Group();
+    for (let k = 0; k < 3; k++){
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(12 + Math.random() * 8, 8, 6), cloudMat);
+      puff.position.set((k - 1) * 16 + Math.random() * 6, Math.random() * 5, Math.random() * 6);
+      puff.scale.y = 0.5; cg.add(puff);
+    }
+    cg.position.set(mid.x + (Math.random() - 0.5) * 500, 150 + Math.random() * 40, mid.z + (Math.random() - 0.5) * 700);
+    worldGroup.add(cg);
+  }
+}
+
+const OFFICE_THEME = {
+  key: 'office', label: 'المكتب العملاق', emoji: '🖇️', len: 900,
+  sky: ['#3d5f96', '#7ba6cf', '#cfd9c9', '#f0d9a8'], fog: 0xe4d2ae, fogNear: 130, fogFar: 460,
+  ground: { tex: 'desk', repeat: [26, 90] }, road: { tex: 'deskroad', color: 0xe8d3ae, edge: 0xc9a06a }, shoulder: 0xa87b45,
+  sun: 0xffdc9e, sunI: 1.85, amb: 0.42, gate: 0x3f6fb0, grassCol: 0x8a6a44,
+  hemiGround: 0x6b5a3a, noGrass: true,
+  props: ['bookStack', 'pencilCup', 'eraserBig', 'rulerBig', 'deskLamp', 'keyboard', 'mug', 'stickyNotes', 'clipBig', 'plantDesk', 'paperStack', 'mouseProp'],
+  obstacles: ['pencil', 'eraser', 'clip', 'mugObs']
+};
+THEMES.length = 0;
+THEMES.push(OFFICE_THEME);
+
+/* ---- desk textures ---- */
+function deskTexFn(g, n){
+  g.fillStyle = '#c9a06a'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 90; i++){
+    g.strokeStyle = ['#b98d58', '#d8b47e', '#a87b45'][(Math.random() * 3) | 0];
+    g.globalAlpha = 0.28; g.lineWidth = 1 + Math.random() * 4;
+    const y = Math.random() * n;
+    g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(n * 0.3, y + 10, n * 0.7, y - 10, n, y); g.stroke();
+  }
+  g.globalAlpha = 1;
+  for (let i = 0; i < 40; i++){
+    g.fillStyle = '#a87b45'; g.globalAlpha = 0.2;
+    g.beginPath(); g.ellipse(Math.random() * n, Math.random() * n, 6 + Math.random() * 12, 2 + Math.random() * 4, 0, 0, 6.28); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+function deskRoadTexFn(g, n){
+  g.fillStyle = '#e6cfa4'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 70; i++){
+    g.strokeStyle = ['#d8bd8c', '#f0dcb6', '#cbb083'][(Math.random() * 3) | 0];
+    g.globalAlpha = 0.3; g.lineWidth = 1 + Math.random() * 2;
+    const y = Math.random() * n;
+    g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(n * 0.4, y + 6, n * 0.6, y - 6, n, y); g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+TEXFN.desk = deskTexFn;
+TEXFN.deskroad = deskRoadTexFn;
+/* ============ WORLD 1 OBSTACLES: pencil, eraser, fan, spoon ============ */
+let w1 = { pencils: [], erasers: [], fans: [], spoons: [] };
+
+function warnMarker(s, u, color){
+  const p = worldAt(s, u, new THREE.Vector3());
+  const m = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.7, 16), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(p.x, 0.12, p.z);
+  worldGroup.add(m);
+  return m;
+}
+
+function buildW1Obstacles(seed){
+  w1 = { pencils: [], erasers: [], fans: [], spoons: [] };
+  const r = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(seed + 401);
+  const hw = ROAD_HALF;
+
+  // rolling pencils: cross the road from one side to the other, timed
+  for (let i = 0; i < 4; i++){
+    const s = 190 + i * 165 + r() * 40;
+    const g = makePencilRoll();
+    g.rotation.y = Math.PI / 2;
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    worldGroup.add(g);
+    const warn = warnMarker(s, 0, 0xffcc33);
+    w1.pencils.push({ s, g, warn, phase: r() * 6.28, u: -hw - 6, hit: false, side: r() < 0.5 ? 1 : -1 });
+  }
+  // falling erasers: land and block a lane, shadow shows where
+  for (let i = 0; i < 3; i++){
+    const s = 300 + i * 220 + r() * 50;
+    const u = (r() < 0.5 ? -1 : 1) * (0.9 + r() * (hw - 2.2));
+    const g = makeEraserFall();
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    worldGroup.add(g);
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(2.2, 18), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.0, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2;
+    const sp = worldAt(s, u, new THREE.Vector3());
+    shadow.position.set(sp.x, 0.13, sp.z);
+    worldGroup.add(shadow);
+    w1.erasers.push({ s, u, g, shadow, y: 22, vy: 0, landed: false, armed: false });
+  }
+  // fans: a zone where the wind pushes the car sideways
+  for (let i = 0; i < 3; i++){
+    const s0 = 250 + i * 210 + r() * 40, len = 42;
+    const side = r() < 0.5 ? 1 : -1;
+    const fanG = makeFanBox();
+    const fp = worldAt(s0 + len * 0.5, side * (hw + 3.4), new THREE.Vector3());
+    fanG.position.copy(fp); fanG.position.y = 3.2;
+    fanG.rotation.y = Math.atan2(pathAt(s0).tg.x, pathAt(s0).tg.z) + Math.PI / 2;
+    fanG.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    worldGroup.add(fanG);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 3.4, 8), mat(0x2b2f3a));
+    post.position.set(fp.x, 1.6, fp.z); worldGroup.add(post);
+    const stripes = [];
+    for (let k = 0; k < 5; k++){
+      const q = worldAt(s0 + 6 + k * 7, 0, new THREE.Vector3());
+      const st = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF * 2, 0.04, 0.7), new THREE.MeshBasicMaterial({ color: 0x9fe0ff, transparent: true, opacity: 0.35, depthWrite: false }));
+      st.position.set(q.x, 0.12, q.z);
+      st.rotation.y = Math.atan2(pathAt(s0).tg.x, pathAt(s0).tg.z);
+      worldGroup.add(st); stripes.push(st);
+    }
+    w1.fans.push({ s0, s1: s0 + len, side, fanG, stripes, spin: 0 });
+  }
+  // swinging spoons: hang from above and sweep the road on a timed arc
+  for (let i = 0; i < 3; i++){
+    const s = 350 + i * 200 + r() * 40;
+    const pivot = worldAt(s, 0, new THREE.Vector3());
+    pivot.y = 13;
+    const g = makeSpoonSwing();
+    g.position.copy(pivot);
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    worldGroup.add(g);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF * 2.6, 0.5, 0.5), mat(0x6b7280));
+    bar.position.set(pivot.x, pivot.y + 0.2, pivot.z);
+    bar.rotation.y = Math.atan2(pathAt(s).tg.x, pathAt(s).tg.z);
+    worldGroup.add(bar);
+    const warn = warnMarker(s, 0, 0xff7a2f);
+    w1.spoons.push({ s, g, warn, phase: r() * 6.28, amp: 0.95, spd: 1.15, u: 0 });
+  }
+}
+
+function updateW1Obstacles(dt, t){
+  const hw = roadHalfAt(G.s);
+  // pencils roll across
+  for (const pc of w1.pencils){
+    const d = G.s - pc.s;
+    const cycle = ((t * 0.55 + pc.phase) % 1);
+    pc.u = pc.side * (hw + 6) - pc.side * cycle * (hw * 2 + 12);
+    const p = worldAt(pc.s, pc.u, new THREE.Vector3());
+    pc.g.position.set(p.x, 0.44, p.z);
+    pc.g.rotation.x = cycle * 26 * pc.side;
+    pc.g.rotation.y = Math.atan2(pathAt(pc.s).tg.x, pathAt(pc.s).tg.z) + Math.PI / 2;
+    const near = Math.abs(d) < 26 && Math.abs(d) > 2;
+    pc.warn.material.opacity = near ? 0.45 + 0.4 * Math.sin(t * 9) : 0.15;
+    if (!pc.hit && Math.abs(d) < 4.6 && Math.abs(pc.u - G.u) < 1.5 && G.y < 1.0){ pc.hit = true; crash('hit'); }
+  }
+  // erasers fall when the car gets close
+  for (const er of w1.erasers){
+    const d = er.s - G.s;
+    if (!er.armed && d < 46 && d > 0){ er.armed = true; er.shadow.material.opacity = 0.42; }
+    if (er.armed && !er.landed){
+      er.vy -= 46 * dt;
+      er.y += er.vy * dt;
+      if (er.y <= 0){ er.y = 0; er.landed = true; G.shake = Math.max(G.shake, 0.4); sndLand(true); }
+    }
+    const p = worldAt(er.s, er.u, new THREE.Vector3());
+    er.g.position.set(p.x, er.y, p.z);
+    er.g.rotation.y = Math.atan2(pathAt(er.s).tg.x, pathAt(er.s).tg.z);
+    if (er.landed && Math.abs(G.s - er.s) < 2.6 && Math.abs(G.u - er.u) < 2.4 && G.y < 1.6) crash('hit');
+  }
+  // fans push sideways
+  for (const f of w1.fans){
+    f.spin += dt * 14;
+    f.fanG.children.forEach((c, i) => { if (i < 4) c.rotation.z = f.spin + i * 1.57; });
+    const inside = G.s > f.s0 && G.s < f.s1;
+    for (const st of f.stripes) st.material.opacity = inside ? 0.55 : 0.22;
+    if (inside && G.mode === 'run'){
+      G.u += f.side * 1.7 * dt;
+      G.uVel += f.side * 0.7 * dt;
+    }
+  }
+  // spoons swing across
+  for (const sp of w1.spoons){
+    const a = Math.sin(t * sp.spd + sp.phase) * sp.amp;
+    sp.u = Math.sin(a) * (hw + 1.6);
+    const p = worldAt(sp.s, 0, new THREE.Vector3());
+    sp.g.rotation.z = a;
+    sp.g.rotation.y = Math.atan2(pathAt(sp.s).tg.x, pathAt(sp.s).tg.z);
+    const near = Math.abs(G.s - sp.s) < 34;
+    sp.warn.material.opacity = near ? 0.5 + 0.35 * Math.sin(t * 8) : 0.15;
+    if (Math.abs(G.s - sp.s) < 3.4 && Math.abs(sp.u - G.u) < 1.6 && G.y < 6) crash('hit');
   }
 }
 const car = new THREE.Group();
@@ -1648,6 +2010,7 @@ function update(dt){
         mv.m.rotation.y = Math.atan2(pathAt(mv.s).tg.x, pathAt(mv.s).tg.z);
         if (Math.abs(mv.s - G.s) < mv.l*0.9 + 0.8 && Math.abs(mv.u - G.u) < mv.w*0.9 + 0.55 && G.y < mv.y + mv.h * 0.85 && G.y + 1.1 > mv.y) crash('hit');
       }
+      updateW1Obstacles(dt, t);
       for (const c of coinList){
         if (c.got) continue;
         if (Math.abs(c.s - G.s) < 1.7 && Math.abs(c.u - G.u) < COIN_R && Math.abs(G.y + 0.6 - 1.5) < 1.7){
