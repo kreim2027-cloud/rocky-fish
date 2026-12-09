@@ -15,6 +15,7 @@ html,body{height:100%;overflow:hidden;background:#120a26;font-family:system-ui,-
 canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 .ui{position:fixed;inset:0;pointer-events:none;direction:rtl;color:#fff}
 .hidden{display:none!important}
+.ic{width:1.05em;height:1.05em;vertical-align:-0.16em;display:inline-block}
 #dist{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,.55)}
 #dist b{font-size:34px;letter-spacing:-1px}
 #dist span{font-size:12px;opacity:.85;display:block;margin-top:-2px;letter-spacing:2px}
@@ -116,13 +117,13 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
   <div id="hud" class="hidden">
     <div id="dist"><b id="distVal">0</b><span id="distUnit">متر</span></div>
     <div id="topRight">
-      <div class="chip">🪙 <b id="coinVal">0</b></div>
-      <div class="chip">⭐ <b id="starVal">0/3</b></div>
+      <div class="chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="#ffcf3f" stroke="#c8890f" stroke-width="2"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="#c8890f" stroke-width="2"/></svg> <b id="coinVal">0</b></div>
+      <div class="chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.7 6.1 20.8l1.2-6.6L2.5 9.6l6.6-.9z" fill="#ffd166" stroke="#b8860b" stroke-width="1.3"/></svg> <b id="starVal">0/3</b></div>
       <div class="chip"><small>أحسن</small> <b id="bestVal">0</b></div>
     </div>
-    <button id="gear" aria-label="المستويات">☰</button>
-    <button id="sndBtn" aria-label="الصوت">🔊</button>
-    <button id="pauseBtn" aria-label="إيقاف مؤقت">⏸</button>
+    <button id="gear" aria-label="المستويات"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="#fff" stroke-width="2.2"/></svg></button>
+    <button id="sndBtn" aria-label="الصوت"></button>
+    <button id="pauseBtn" aria-label="إيقاف مؤقت"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.4" y="5" width="4" height="14" rx="1.4" fill="#fff"/><rect x="13.6" y="5" width="4" height="14" rx="1.4" fill="#fff"/></svg></button>
     <button id="langBtn" aria-label="Language">EN</button>
     <div id="lvlChip"><span id="lvlEmoji">🌱</span><span id="lvlName">الحديقة</span></div>
     <div id="timer">0:00</div>
@@ -140,17 +141,17 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
   <div id="hint">اسحب لتحت وارمي العربية</div>
 
   <div class="screen hidden" id="result">
-    <div id="resTitle">خبطة! 💥</div>
+    <div id="resTitle">خبطة!</div>
     <div id="resLbl">المسافة</div>
     <div id="resDist">0 م</div>
-    <div class="sub" id="resLine"><span id="resCollected">جمعت</span> <b id="resCoins">0</b> 🪙 · ⭐ <b id="resStars">0/3</b></div>
+    <div class="sub" id="resLine"><span id="resCollected">جمعت</span> <b id="resCoins">0</b> <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="#ffcf3f" stroke="#c8890f" stroke-width="2"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="#c8890f" stroke-width="2"/></svg> · <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.7 6.1 20.8l1.2-6.6L2.5 9.6l6.6-.9z" fill="#ffd166" stroke="#b8860b" stroke-width="1.3"/></svg> <b id="resStars">0/3</b></div>
     <div id="resTime">الوقت 0:00</div>
     <div class="sub" id="resNote" style="color:#9ff0c9;font-weight:800"></div>
     <div id="resBtns">
       <button class="btn" id="againBtn">تاني</button>
-      <button class="btn ghost hidden" id="nextBtn">المستوى الجاي ➜</button>
-      <button class="btn ghost" id="shopBtn2">ترقيات 🛠️</button>
-      <button class="btn ghost" id="garageBtn2">سيارات 🚗</button>
+      <button class="btn ghost hidden" id="nextBtn">المستوى الجاي</button>
+      <button class="btn ghost" id="shopBtn2">ترقيات</button>
+      <button class="btn ghost" id="garageBtn2">سيارات</button>
     </div>
   </div>
 
@@ -158,15 +159,15 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
     <div id="lvHead">المستويات</div>
     <div id="lvSub">خلّص كل مستوى تفتح اللي بعده</div>
     <div id="lvGrid"></div>
-    <div id="lvCoins">🪙 0</div>
-    <button class="btn ghost" id="garageBtn" style="margin-top:2px">سيارات 🚗</button>
-    <button class="btn ghost" id="shopBtn" style="margin-top:2px">ترقيات 🛠️</button>
+    <div id="lvCoins"></div>
+    <button class="btn ghost" id="garageBtn" style="margin-top:2px">سيارات</button>
+    <button class="btn ghost" id="shopBtn" style="margin-top:2px">ترقيات</button>
     <button class="btn ghost" id="lvClose" style="margin-top:8px">رجع للعب</button>
   </div>
 
   <div class="screen hidden" id="garage">
-    <div id="garageHead">الجراج 🚗</div>
-    <div id="garageCoins">🪙 0</div>
+    <div id="garageHead">الجراج</div>
+    <div id="garageCoins"></div>
     <div id="garageList"></div>
     <button class="btn ghost" id="garageClose" style="margin-top:6px">رجوع</button>
   </div>
@@ -179,8 +180,8 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
   </div>
 
   <div class="screen hidden" id="shop">
-    <div id="shopHead">الترقيات 🛠️</div>
-    <div id="shopCoins">🪙 0</div>
+    <div id="shopHead">الترقيات</div>
+    <div id="shopCoins"></div>
     <div id="shopList"></div>
     <button class="btn ghost" id="shopClose" style="margin-top:6px">رجوع</button>
   </div>
@@ -318,6 +319,28 @@ function addMesh(geo, m, sx, sy, sz, x, y, z, ry){
   worldGroup.add(o);
   return o;
 }
+/* ================= drawn UI icons: no emoji, no system-font dependency ================= */
+const ICON = {
+  coin: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="#ffcf3f" stroke="#c8890f" stroke-width="2"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="#c8890f" stroke-width="2"/></svg>',
+  star: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.7 6.1 20.8l1.2-6.6L2.5 9.6l6.6-.9z" fill="#ffd166" stroke="#b8860b" stroke-width="1.3"/></svg>',
+  starOff: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.7 6.1 20.8l1.2-6.6L2.5 9.6l6.6-.9z" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.4)" stroke-width="1.3"/></svg>',
+  wrench: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 3.2a5.6 5.6 0 00-5.2 7.6L3.6 17.6l2.8 2.8 6.8-6.8a5.6 5.6 0 007.6-5.2l-3.4 3.4-2.9-2.9z" fill="#dfe6ea" stroke="#8b96a3" stroke-width="1.2"/></svg>',
+  car: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14.4l1.7-4.6A2 2 0 016.6 8.4h10.8a2 2 0 011.9 1.4L21 14.4V19h-3.2v-2H6.2v2H3z" fill="#9fd6ff" stroke="#3b6fa0" stroke-width="1.3"/><circle cx="7.2" cy="15" r="1.5" fill="#2b2f3a"/><circle cx="16.8" cy="15" r="1.5" fill="#2b2f3a"/></svg>',
+  trophy: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 3h9.2v4.2a4.6 4.6 0 01-9.2 0z" fill="#ffd166" stroke="#b8860b" stroke-width="1.3"/><path d="M7.4 4.2H4.2v1.9a3 3 0 003 3M16.6 4.2h3.2v1.9a3 3 0 01-3 3" fill="none" stroke="#b8860b" stroke-width="1.5"/><path d="M11.2 12h1.6v5.4h-1.6z" fill="#b8860b"/><path d="M7.6 19.6h8.8V22H7.6z" fill="#b8860b"/></svg>',
+  flag: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.4v19.2" stroke="#dfe6ea" stroke-width="2"/><path d="M7 3.4h11l-2.6 4L18 11.4H7z" fill="#ff5c5c" stroke="#c23b3b" stroke-width="1"/></svg>',
+  boom: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.2L20 6l-3.4 5.2L23 13l-6.6 1.4L18 21l-6-3.4L10 23l-1.6-6.6L2 17l4.6-4.4L3 7l6.4.8z" fill="#ff8a3d" stroke="#c1541a" stroke-width="1.1"/></svg>',
+  stop: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.4" fill="#e23b3b" stroke="#a02323" stroke-width="1.3"/><rect x="9" y="9" width="6" height="6" rx="1" fill="#fff" opacity=".85"/></svg>',
+  hole: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13.4" rx="9" ry="6.2" fill="#14141c"/><ellipse cx="12" cy="11.6" rx="9" ry="6.2" fill="#3a4152" stroke="#8b96a3" stroke-width="1.2"/></svg>',
+  lock: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2.4" fill="#8b96a3"/><path d="M8 10V7.6a4 4 0 018 0V10" fill="none" stroke="#8b96a3" stroke-width="2"/></svg>',
+  spd: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l3 6 6 1.4-4.4 4.2 1 6.2L12 17.6 6.4 20.8l1-6.2L3 10.4 9 9z" fill="#ffd166" stroke="#b8860b" stroke-width="1.1"/></svg>',
+  accel: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.4 2L5 13.4h5.2L9.4 22 19 10.2h-5.4z" fill="#ffd166" stroke="#b8860b" stroke-width="1.1"/></svg>',
+  ctl: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="none" stroke="#dfe6ea" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#ff8a3d" stroke="#c1541a" stroke-width="1"/></svg>',
+  boost: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4c2.6 4 5.4 6.6 5.4 10.4A5.4 5.4 0 016.6 12.8C6.6 9 9.4 6.4 12 2.4z" fill="#ff7a2f" stroke="#c1541a" stroke-width="1.2"/><path d="M12 10.6c1.2 1.8 2.2 2.8 2.2 4.2a2.2 2.2 0 11-4.4 0c0-1.4 1-2.4 2.2-4.2z" fill="#ffd166"/></svg>',
+  sndOn: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.2L12 5.4v13.2L7.2 14.6H4z" fill="#fff"/><path d="M15.2 8.6a5 5 0 010 6.8M17.6 6.2a8.4 8.4 0 010 11.6" fill="none" stroke="#fff" stroke-width="1.8"/></svg>',
+  sndOff: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.4h3.2L12 5.4v13.2L7.2 14.6H4z" fill="#fff"/><path d="M15.4 9.6l5 4.8M20.4 9.6l-5 4.8" fill="none" stroke="#fff" stroke-width="1.8"/></svg>',
+  menu: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="#fff" stroke-width="2.2"/></svg>',
+  pause: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.4" y="5" width="4" height="14" rx="1.4" fill="#fff"/><rect x="13.6" y="5" width="4" height="14" rx="1.4" fill="#fff"/></svg>'
+};
 /* ---------- world: themes, textures, props, obstacles ---------- */
 const TEX = {};
 function texFrom(name, draw){
@@ -462,34 +485,34 @@ const PROPS = {
 };
 
 const THEMES = [
-  { key:'garden', label:'الحديقة', labelEn:'The Garden', emoji:'🌱', len:520,
+  { key:'garden', label:'الحديقة', labelEn:'The Garden', emoji:'', len:520,
     sky:['#4fa8e8','#8fd0f0','#cbe9f5','#f0e2c0'], fog:0xa8dcf3, fogNear:95, fogFar:340,
     ground:{tex:'grass', repeat:[70,130]}, road:{tex:'dirt', color:0xd8a76a, edge:0xb9814a}, shoulder:0x7d5a33,
     sun:0xfff3c9, sunI:1.35, amb:0.28, gate:0x2f8f4a, grassCol:0x63b345,
     props:['carrot','tomato','cabbage','can','crate','fork','planter','mush','sun'],
     obstacles:['can','block','bucket','pinecone','hose'] },
-  { key:'coop', label:'بيت الفراخ', labelEn:'The Coop', emoji:'🐔', len:650,
+  { key:'coop', label:'بيت الفراخ', labelEn:'The Coop', emoji:'', len:650,
     sky:['#7fb6d8','#cfe0c2','#f0dcae','#e6c184'], fog:0xe4d3a6, fogNear:80, fogFar:300,
     ground:{tex:'straw', repeat:[80,140]}, road:{tex:'dirt', color:0xc79a5e, edge:0xa87b45}, shoulder:0x8a6238,
     sun:0xffe6b0, sunI:1.3, amb:0.32, gate:0xc74a3a, grassCol:0xa89445, fence:true,
     hemiGround:0x8a7a3a,
     props:['haystack','eggpile','chicken','nestbox','feeder','crate'],
     obstacles:['hay','nest','egg','feeder','trough','perch'] },
-  { key:'greenhouse', label:'الصوبة', labelEn:'The Greenhouse', emoji:'🌿', len:800,
+  { key:'greenhouse', label:'الصوبة', labelEn:'The Greenhouse', emoji:'', len:800,
     sky:['#9fd6d0','#cdeae2','#e8f4e6','#f2f0d8'], fog:0xd8ece4, fogNear:70, fogFar:280,
     ground:{tex:'concrete', repeat:[60,110]}, road:{tex:'concrete', color:0xcfd6cf, edge:0xa9b3ab}, shoulder:0x8f9a92,
     sun:0xe8fff4, sunI:1.2, amb:0.42, gate:0x2f8f8a, grassCol:0x4f9d6a, glass:true,
     hemiGround:0x6f8f6a,
     props:['pot','tray','vine','sack','glass','can'],
     obstacles:['pot','tray','sack','vine','bucket','can'] },
-  { key:'tunnel', label:'النفق', labelEn:'The Tunnel', emoji:'🚧', len:950,
+  { key:'tunnel', label:'النفق', labelEn:'The Tunnel', emoji:'', len:950,
     sky:['#1b1f2e','#252b3d','#2f3548','#3a3f52'], fog:0x2a2f40, fogNear:34, fogFar:165,
     ground:{tex:'concrete', repeat:[50,100]}, road:{tex:'concrete', color:0x5a5e66, edge:0x3c4048}, shoulder:0x2f333c,
     sun:0xcfd8ff, sunI:0.85, amb:0.42, gate:0xffcc33, grassCol:0x3a3f4d,
     hemi:0.55, hemiSky:0x8f9fd8, hemiGround:0x2a2f40, walls:true, wallCol:0x3a3f4d,
     props:['pipe','cable','junction','ladder','crate'],
     obstacles:['crate','pipe','junction','cone','barrel'] },
-  { key:'forest', label:'الغابة', labelEn:'The Forest', emoji:'🌲', len:1100,
+  { key:'forest', label:'الغابة', labelEn:'The Forest', emoji:'', len:1100,
     sky:['#2f6b4a','#4f8f63','#8fbf8a','#cfe0b8'], fog:0x9fc4a0, fogNear:70, fogFar:290,
     ground:{tex:'moss', repeat:[70,140]}, road:{tex:'dirt', color:0xa8895f, edge:0x8a6b45}, shoulder:0x5c4630,
     sun:0xffe9b8, sunI:1.15, amb:0.36, gate:0x3f7a4a, grassCol:0x2f6b3a,
@@ -807,6 +830,7 @@ function buildGate(sAt, col, checkered, tall){
   return g;
 }
 function buildGround(){
+  if (theme.interior){ buildDeskTop(); return; }
   const g = new THREE.PlaneGeometry(1400, 2600, 1, 1);
   g.rotateX(-Math.PI/2);
   const gt = getTex(theme.ground.tex).clone(); gt.needsUpdate = true;
@@ -816,6 +840,46 @@ function buildGround(){
   const mid = pts[(pts.length/2)|0];
   mesh.position.set(mid.x, -0.06, mid.z);
   worldGroup.add(mesh);
+}
+
+function buildDeskTop(){
+  const gt = getTex(theme.ground.tex).clone(); gt.needsUpdate = true;
+  gt.repeat.set(6, 120);
+  const pos = [], uv = [], idx = [];
+  const OUT = 19;
+  for (let k = 0; k < pts.length; k++){
+    const sAt = k * STEP;
+    const l = worldAt(sAt, -OUT, new THREE.Vector3()), r = worldAt(sAt, OUT, new THREE.Vector3());
+    pos.push(l.x, 0.04, l.z, r.x, 0.04, r.z);
+    uv.push(0, sAt / 12, 1, sAt / 12);
+  }
+  for (let k = 0; k < pts.length - 1; k++){
+    const a = k * 2, b = a + 2;
+    idx.push(a, a + 1, b, a + 1, b + 1, b);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: gt, side: THREE.DoubleSide }));
+  mesh.receiveShadow = true;
+  worldGroup.add(mesh);
+  for (const side of [-1, 1]){
+    const ep = [], ei = [];
+    for (let k = 0; k < pts.length; k++){
+      const sAt = k * STEP;
+      const e = worldAt(sAt, side * OUT, new THREE.Vector3());
+      ep.push(e.x, 0.05, e.z, e.x, -1.4, e.z);
+    }
+    for (let k = 0; k < pts.length - 1; k++){
+      const a = k * 2, b = a + 2;
+      if (side > 0) ei.push(a, b, a + 1, a + 1, b, b + 1); else ei.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+    const eg = new THREE.BufferGeometry();
+    eg.setAttribute('position', new THREE.Float32BufferAttribute(ep, 3));
+    eg.setIndex(ei); eg.computeVertexNormals();
+    worldGroup.add(new THREE.Mesh(eg, new THREE.MeshLambertMaterial({ color: 0xa87b45, side: THREE.DoubleSide })));
+  }
 }
 
 /* ---------- obstacle heights ---------- */
@@ -1007,13 +1071,17 @@ function buildLevelWorld(i, seed){
   buildRoadLines();
   buildGround();
   buildGrass();
-  buildScenery();
-  buildProps();
-  buildClusters(levelSeed);
-  buildCrowd(levelSeed);
-  buildLamps(levelSeed);
-  buildLandmarks(levelSeed);
-  buildLampLights();
+  if (theme.interior){
+    buildInterior(levelSeed);
+  } else {
+    buildScenery();
+    buildProps();
+    buildClusters(levelSeed);
+    buildCrowd(levelSeed);
+    buildLamps(levelSeed);
+    buildLandmarks(levelSeed);
+    buildLampLights();
+  }
   buildObstacles(levelSeed);
 }
 /* ---------- roadside dressing: crowd, lamps, clusters, landmarks ---------- */
@@ -1225,6 +1293,18 @@ function propMouse(p, sc, r){
   const m = addMesh(propGeos.sphere, mat(0x3a3646), 1.6 * sc, 0.9 * sc, 2.4 * sc, p.x, 0.5 * sc, p.z);
 }
 
+function propPhone(p, sc, r){
+  const ry = r() * 0.6;
+  px(p, 0.34 * sc, 3.6 * sc, 0.68 * sc, 6.8 * sc, 0x22262f, ry);
+  addMesh(propGeos.box, new THREE.MeshBasicMaterial({ color: 0x8fdcff }), 3.1 * sc, 0.08 * sc, 6.1 * sc, p.x, 0.72 * sc, p.z, ry);
+  addMesh(propGeos.box, mat(0x3a4152), 0.5 * sc, 0.3 * sc, 0.5 * sc, p.x, 0.7 * sc, p.z + 3.5 * sc, ry);
+}
+function propStapler(p, sc, r){
+  const ry = r() * 0.5;
+  px(p, 0.5 * sc, 2.8 * sc, 1.0 * sc, 6.6 * sc, 0x3b4152, ry);
+  px(p, 1.6 * sc, 2.5 * sc, 1.1 * sc, 5.8 * sc, 0x99a2b4, ry);
+  px(p, 2.5 * sc, 1.3 * sc, 1.5 * sc, 1.7 * sc, 0x2b2f3a, ry);
+}
 /* ---- obstacle bodies (world 1) ---- */
 function makePencilRoll(){ const g = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 9, 10), mat(0xffcc33));
@@ -1268,14 +1348,16 @@ Object.assign(OH, { pencil: 0.9, eraser: 1.9, clip: 1.2, mugObs: 2.6 });
 Object.assign(PROPS, {
   bookStack: propBookStack, pencilCup: propPencilCup, eraserBig: propEraserBig, rulerBig: propRulerBig,
   deskLamp: propDeskLamp, keyboard: propKeyboard, mug: propMug, stickyNotes: propStickyNotes,
-  clipBig: propClip, plantDesk: propPlantDesk, monitor: propMonitor, paperStack: propPaperStack, mouseProp: propMouse
+  clipBig: propClip, plantDesk: propPlantDesk, monitor: propMonitor, paperStack: propPaperStack, mouseProp: propMouse,
+  phone: propPhone, stapler: propStapler
 });
 
-/* ---- the desk itself: lip, floor far below, office backdrop ---- */
-function buildOfficeScenery(){
+/* ---- the desk itself, and the room it sits in ---- */
+function buildInterior(seed){
+  const r = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(seed + 907);
   const mid = pts[(pts.length / 2) | 0];
-  const yaw = Math.atan2(tangents[(pts.length / 2) | 0].x, tangents[(pts.length / 2) | 0].z);
-  // desk lip on both sides, then the drop to the carpet
+
+  // desk edge: a visible lip and a drop to the carpet
   for (let s = 0; s < LEVEL_LEN; s += 8){
     const tg = pathAt(s).tg, pxv = -tg.z, pzv = tg.x, p = worldAt(s, 0, new THREE.Vector3());
     const w = 19;
@@ -1287,40 +1369,92 @@ function buildOfficeScenery(){
     }
   }
   // carpet floor far below the desk
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1600, 2600), mat(0x3a4152));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2200, 3400), mat(0x3a4152));
   floor.rotateX(-Math.PI / 2); floor.position.set(mid.x, -42, mid.z);
   worldGroup.add(floor);
-  for (let i = 0; i < 38; i++){
-    const s = (i / 38) * LEVEL_LEN + Math.random() * 20;
-    const side = Math.random() < 0.5 ? -1 : 1;
-    const u = side * (13 + Math.random() * 22);
-    const p = worldAt(s, u, new THREE.Vector3());
-    const kind = Math.random();
-    if (kind < 0.34) propBookStack(p, 2.6 + Math.random() * 2.4, Math.random);
-    else if (kind < 0.55) propMug(p, 2.4 + Math.random() * 2, Math.random);
-    else if (kind < 0.72) propPencilCup(p, 2.2 + Math.random() * 2, Math.random);
-    else if (kind < 0.86) propMonitor(p, 1.6 + Math.random() * 1.2, Math.random);
-    else propPlantDesk(p, 2.4 + Math.random() * 2.4, Math.random);
-  }
-  const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
-  for (let i = 0; i < 6; i++){
-    const cg = new THREE.Group();
-    for (let k = 0; k < 3; k++){
-      const puff = new THREE.Mesh(new THREE.SphereGeometry(12 + Math.random() * 8, 8, 6), cloudMat);
-      puff.position.set((k - 1) * 16 + Math.random() * 6, Math.random() * 5, Math.random() * 6);
-      puff.scale.y = 0.5; cg.add(puff);
+
+  // ---- the room: continuous wall ribbon each side, shelf underside overhead ----
+  const WALL_U = 52, WALL_LO = -42, WALL_HI = 58, CEIL_Y = 56;
+  for (const side of [-1, 1]){
+    const pos = [], uv = [], idx = [];
+    for (let k = 0; k < pts.length; k++){
+      const sAt = k * STEP, w = worldAt(sAt, side * WALL_U, new THREE.Vector3());
+      pos.push(w.x, WALL_LO, w.z, w.x, WALL_HI, w.z);
+      uv.push(sAt / 26, 0, sAt / 26, 1);
     }
-    cg.position.set(mid.x + (Math.random() - 0.5) * 500, 150 + Math.random() * 40, mid.z + (Math.random() - 0.5) * 700);
-    worldGroup.add(cg);
+    for (let k = 0; k < pts.length - 1; k++){
+      const a = k * 2, b = a + 2;
+      if (side > 0) idx.push(a, b, a + 1, a + 1, b, b + 1);
+      else idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    worldGroup.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: wallTex(), side: THREE.DoubleSide })));
   }
+  {
+    const pos = [], idx = [], uv = [];
+    for (let k = 0; k < pts.length; k++){
+      const sAt = k * STEP;
+      const l = worldAt(sAt, -58, new THREE.Vector3()), r = worldAt(sAt, 58, new THREE.Vector3());
+      pos.push(l.x, CEIL_Y, l.z, r.x, CEIL_Y, r.z);
+      uv.push(0, sAt / 30, 1, sAt / 30);
+    }
+    for (let k = 0; k < pts.length - 1; k++){
+      const a = k * 2, b = a + 2;
+      idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    worldGroup.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: shelfTex(), side: THREE.DoubleSide })));
+  }
+  for (let sAt = 70; sAt < LEVEL_LEN - 60; sAt += 128){
+    const p = worldAt(sAt, 51.4, new THREE.Vector3());
+    const yaw = Math.atan2(pathAt(sAt).tg.x, pathAt(sAt).tg.z);
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(0.3, 30, 34), new THREE.MeshBasicMaterial({ color: 0xf2f8ff }));
+    pane.position.set(p.x, 27, p.z); pane.rotation.y = yaw; worldGroup.add(pane);
+    const glow = new THREE.Mesh(new THREE.BoxGeometry(0.2, 34, 38), new THREE.MeshBasicMaterial({ color: 0xdceaf7, transparent: true, opacity: 0.35 }));
+    glow.position.set(p.x - 0.5, 27, p.z); glow.rotation.y = yaw; worldGroup.add(glow);
+    for (const dy of [-16, 16]){
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.5, 38), mat(0xe9e2d2));
+      bar.position.set(p.x - 0.6, 27 + dy, p.z); bar.rotation.y = yaw; worldGroup.add(bar);
+    }
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(0.7, 34, 1.4), mat(0xe9e2d2));
+    mull.position.set(p.x - 0.6, 27, p.z); mull.rotation.y = yaw; worldGroup.add(mull);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.2, 40), mat(0xe9e2d2));
+    sill.position.set(p.x - 1.0, 10.5, p.z); sill.rotation.y = yaw; worldGroup.add(sill);
+  }
+
+  // ---- landmarks big enough to read at speed, alternating sides ----
+  const LANDMARKS = [propPencilCup, propMug, propDeskLamp, propBookStack, propKeyboard,
+                     propPhone, propStickyNotes, propStapler, propPlantDesk, propRulerBig, propMonitor, propPaperStack];
+  let k = 0;
+  for (let s = 46; s < LEVEL_LEN - 46; s += 84){
+    const side = (k % 2) ? 1 : -1;
+    const u = side * (12.5 + r() * 3.5);
+    const p = worldAt(s + r() * 14, u, new THREE.Vector3());
+    LANDMARKS[k % LANDMARKS.length](p, 2.0 + r() * 0.8, r);
+    k++;
+  }
+  // a mouse mat beside the start, so the desk surface reads immediately
+  const mp = worldAt(30, -13, new THREE.Vector3());
+  const matPad = new THREE.Mesh(new THREE.BoxGeometry(26, 0.16, 34), mat(0x2c3550));
+  matPad.position.set(mp.x, 0.1, mp.z);
+  matPad.rotation.y = Math.atan2(pathAt(30).tg.x, pathAt(30).tg.z);
+  worldPadAdd(matPad);
 }
+function worldPadAdd(m){ worldGroup.add(m); }
 
 const OFFICE_THEME = {
-  key: 'office', label: 'المكتب العملاق', labelEn: 'The Giant Desk', emoji: '🖇️', len: 1400,
-  sky: ['#3d5f96', '#7ba6cf', '#cfd9c9', '#f0d9a8'], fog: 0xe4d2ae, fogNear: 130, fogFar: 460,
-  ground: { tex: 'desk', repeat: [26, 90] }, road: { tex: 'deskroad', color: 0xe8d3ae, edge: 0xc9a06a }, shoulder: 0xa87b45,
-  sun: 0xffdc9e, sunI: 1.85, amb: 0.42, gate: 0x3f6fb0, grassCol: 0x8a6a44,
-  hemiGround: 0x6b5a3a, noGrass: true,
+  key: 'office', label: 'المكتب العملاق', labelEn: 'The Giant Desk', emoji: '', len: 1400,
+  interior: true,
+  sky: ['#b3a184', '#c2b092', '#cdbb9c', '#c6b494'], fog: 0xc6b494, fogNear: 105, fogFar: 330,
+  ground: { tex: 'desk', repeat: [26, 90] }, road: { tex: 'deskroad', color: 0xfdfbf3, edge: 0xe6dcc6 }, shoulder: 0xb98d58,
+  sun: 0xfff1d6, sunI: 1.75, amb: 0.52, gate: 0x3f6fb0, grassCol: 0x8a6a44,
+  hemi: 0.5, hemiSky: 0xfff4e2, hemiGround: 0x6b5a3a, noGrass: true,
   props: ['bookStack', 'pencilCup', 'eraserBig', 'rulerBig', 'deskLamp', 'keyboard', 'mug', 'stickyNotes', 'clipBig', 'plantDesk', 'paperStack', 'mouseProp'],
   obstacles: ['pencil', 'eraser', 'clip', 'mugObs']
 };
@@ -1344,14 +1478,48 @@ function deskTexFn(g, n){
   g.globalAlpha = 1;
 }
 function deskRoadTexFn(g, n){
-  g.fillStyle = '#e6cfa4'; g.fillRect(0, 0, n, n);
-  for (let i = 0; i < 70; i++){
-    g.strokeStyle = ['#d8bd8c', '#f0dcb6', '#cbb083'][(Math.random() * 3) | 0];
-    g.globalAlpha = 0.3; g.lineWidth = 1 + Math.random() * 2;
+  // ruled notebook paper: cream sheet, blue rules across, red margin along one side
+  g.fillStyle = '#fdfbf3'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 140; i++){
+    g.strokeStyle = '#f1ecdd'; g.globalAlpha = 0.55; g.lineWidth = 1;
     const y = Math.random() * n;
-    g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(n * 0.4, y + 6, n * 0.6, y - 6, n, y); g.stroke();
+    g.beginPath(); g.moveTo(0, y); g.lineTo(n, y + (Math.random() - 0.5) * 2); g.stroke();
   }
   g.globalAlpha = 1;
+  g.strokeStyle = '#a9c7e0'; g.lineWidth = 2;
+  for (let k = 0; k < 4; k++){
+    const y = (k + 0.5) * n / 4;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(n, y); g.stroke();
+  }
+  g.strokeStyle = '#e0909f'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(n * 0.17, 0); g.lineTo(n * 0.17, n); g.stroke();
+}
+function wallTex(){
+  return makeTex((g, n) => {
+    g.fillStyle = '#d3c2a4'; g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 60; i++){
+      g.fillStyle = ['#cdbb9c', '#d8c8ab'][(Math.random() * 2) | 0];
+      g.globalAlpha = 0.5; g.fillRect(Math.random() * n, 0, 2 + Math.random() * 6, n);
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = '#bda98a'; g.fillRect(0, n * 0.30, n, 6);
+    g.fillRect(0, n * 0.72, n, 8);
+    g.fillStyle = '#c6b394'; g.fillRect(0, n * 0.72 + 8, n, n);
+    g.strokeStyle = '#c2ae90'; g.lineWidth = 2;
+    for (let x = 0; x < n; x += n / 4){ g.beginPath(); g.moveTo(x, n * 0.72); g.lineTo(x, n); g.stroke(); }
+  }, 256);
+}
+function shelfTex(){
+  return makeTex((g, n) => {
+    g.fillStyle = '#7b5636'; g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 40; i++){
+      g.strokeStyle = ['#6b4a2d', '#8a6440', '#5e3f26'][(Math.random() * 3) | 0];
+      g.globalAlpha = 0.45; g.lineWidth = 1 + Math.random() * 3;
+      const y = Math.random() * n;
+      g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(n * 0.3, y + 8, n * 0.7, y - 8, n, y); g.stroke();
+    }
+    g.globalAlpha = 1;
+  }, 256);
 }
 TEXFN.desk = deskTexFn;
 TEXFN.deskroad = deskRoadTexFn;
@@ -1662,19 +1830,19 @@ function sndScrape(){ noiseBurst(0.1, 0.08, 2600, 2.2); }
 /* ================= language: Arabic (RTL) + English (LTR) ================= */
 const STR = {
   ar: {
-    dir: 'rtl', play: 'العب', best: 'أحسن', coin: '🪙', star: '⭐',
+    dir: 'rtl', play: 'العب', best: 'أحسن',
     boost: 'بوست', jump: 'قفز', pause: 'وقفة', resume: 'كمل', restart: 'من الأول', quit: 'المستويات',
     levels: 'المستويات', levelsSub: 'خلّص المرحلة تفتح اللي بعدها', backToPlay: 'رجع للعب',
     shop: 'الترقيات', shopClose: 'رجوع', garage: 'الجراج', garageClose: 'رجوع',
     carsBtn: 'سيارات', shopBtn: 'ترقيات', again: 'تاني', next: 'المرحلة الجاية', time: 'الوقت',
     distance: 'المسافة', collected: 'جمعت', starOf: 'من 3',
     intro: (n, len) => 'وصّل ' + len + ' متر · 3 نجوم',
-    dragHint: 'اسحب العربية لتحت وارميها 👇', pullMore: 'اسحب أكتر 💪',
+    dragHint: 'اسحب العربية لتحت وارميها', pullMore: 'اسحب أكتر',
     dodgeHint: 'خد بالك من القلم والممحاة', offroad: 'ارجع للطريق! الحافة بتبطّأك',
-    near: 'قريب! ×', light: 'خبطة خفيفة!', jumpMsg: 'نطة! 🚀', starMsg: 'نجمة! ⭐',
-    boostMsg: 'بوست! 🚀', noEnergy: 'الطاقة مش كفاية ⚡',
-    crashTitle: 'خبطة! 💥', pitTitle: 'وقعت! 🕳️', stopTitle: 'العربية وقفت 🛑',
-    finishTitle: 'عدّيت خط النهاية! 🏁', allDone: 'خلصت المرحلة! 🏆',
+    near: 'قريب! ×', light: 'خبطة خفيفة!', jumpMsg: 'نطة!', starMsg: 'نجمة!',
+    boostMsg: 'بوست!', noEnergy: 'الطاقة مش كفاية',
+    crashTitle: 'خبطة!', pitTitle: 'وقعت!', stopTitle: 'العربية وقفت',
+    finishTitle: 'عدّيت خط النهاية!', allDone: 'خلصت المرحلة!',
     bestCombo: 'أحسن كومبو: ', distCoins: ' على المسافة',
     unlocked: 'فتحت المرحلة الجاية', locked: 'مقفول', bestOf: 'أحسن ',
     max: 'ماكس', lang: 'EN',
@@ -1688,19 +1856,19 @@ const STR = {
     efBoost: l => 'اندفاع أقوى' + (l ? ' · +' + (l * 10) + '%' : '')
   },
   en: {
-    dir: 'ltr', play: 'Play', best: 'Best', coin: '🪙', star: '⭐',
+    dir: 'ltr', play: 'Play', best: 'Best',
     boost: 'Boost', jump: 'Jump', pause: 'Paused', resume: 'Resume', restart: 'Restart', quit: 'Levels',
     levels: 'Levels', levelsSub: 'Finish a level to unlock the next', backToPlay: 'Back to game',
     shop: 'Upgrades', shopClose: 'Back', garage: 'Garage', garageClose: 'Back',
     carsBtn: 'Cars', shopBtn: 'Upgrades', again: 'Retry', next: 'Next level', time: 'Time',
     distance: 'Distance', collected: 'Collected', starOf: 'of 3',
     intro: (n, len) => 'Reach ' + len + ' m · 3 stars',
-    dragHint: 'Pull the car down and launch 👇', pullMore: 'Pull further 💪',
+    dragHint: 'Pull the car down and launch', pullMore: 'Pull further',
     dodgeHint: 'Watch the pencil and the eraser', offroad: 'Get back on the desk! The edge slows you',
-    near: 'Close! ×', light: 'Light bump!', jumpMsg: 'Jump! 🚀', starMsg: 'Star! ⭐',
-    boostMsg: 'Boost! 🚀', noEnergy: 'Not enough energy ⚡',
-    crashTitle: 'Crash! 💥', pitTitle: 'You fell! 🕳️', stopTitle: 'The car stopped 🛑',
-    finishTitle: 'Finish line! 🏁', allDone: 'Level cleared! 🏆',
+    near: 'Close! ×', light: 'Light bump!', jumpMsg: 'Jump!', starMsg: 'Star!',
+    boostMsg: 'Boost!', noEnergy: 'Not enough energy',
+    crashTitle: 'Crash!', pitTitle: 'You fell!', stopTitle: 'The car stopped',
+    finishTitle: 'Finish line!', allDone: 'Level cleared!',
     bestCombo: 'Best combo: ', distCoins: ' for distance',
     unlocked: 'Next level unlocked', locked: 'Locked', bestOf: 'Best ',
     max: 'MAX', lang: 'ع',
@@ -1729,14 +1897,19 @@ function applyLang(){
   set('boostBtn', d.boost); set('jumpBtn', d.jump);
   set('resumeBtn', d.resume); set('restartBtn', d.restart); set('quitBtn', d.quit);
   set('lvHead', d.levels); set('lvSub', d.levelsSub); set('lvClose', d.backToPlay);
-  set('shopHead', d.shop + ' 🛠️'); set('shopClose', d.shopClose);
-  set('garageHead', d.garage + ' 🚗'); set('garageClose', d.garageClose);
-  set('shopBtn', d.shopBtn + ' 🛠️'); set('shopBtn2', d.shopBtn + ' 🛠️');
-  set('garageBtn', d.carsBtn + ' 🚗'); set('garageBtn2', d.carsBtn + ' 🚗');
+  const html = (id, h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; };
+  html('shopHead', d.shop + ' ' + ICON.wrench); html('shopClose', d.shopClose);
+  html('garageHead', d.garage + ' ' + ICON.car); html('garageClose', d.garageClose);
+  html('shopBtn', ICON.wrench + ' ' + d.shopBtn); html('shopBtn2', ICON.wrench + ' ' + d.shopBtn);
+  html('garageBtn', ICON.car + ' ' + d.carsBtn); html('garageBtn2', ICON.car + ' ' + d.carsBtn);
   set('againBtn', d.again); set('nextBtn', d.next);
   set('resLbl', d.distance); set('resCollected', d.collected);
   set('distUnit', d.meter);
   set('langBtn', d.lang);
+  html('sndBtn', save.mute ? ICON.sndOff : ICON.sndOn);
+  html('lvCoins', ICON.coin + ' ' + save.coins);
+  html('garageCoins', ICON.coin + ' ' + save.coins);
+  html('shopCoins', ICON.coin + ' ' + save.coins);
   attr('gear', 'aria-label', d.levels); attr('pauseBtn', 'aria-label', d.pause);
   const pTitle = document.querySelector('#pause > div');
   if (pTitle) pTitle.textContent = d.pause;
@@ -1748,7 +1921,7 @@ function applyLang(){
     const ln = document.getElementById('lvlName');
     if (ln) ln.textContent = thLabel(theme);
     const inm = document.getElementById('introName');
-    if (inm) inm.textContent = theme.emoji + ' ' + thLabel(theme);
+    if (inm) inm.textContent = thLabel(theme);
   }
   if (typeof renderLevels === 'function') renderLevels();
   if (typeof syncHud === 'function') syncHud();
@@ -1804,7 +1977,7 @@ function renderGarage(){
   const list = el('garageList');
   if (!list) return;
   list.innerHTML = '';
-  el('garageCoins').textContent = '🪙 ' + save.coins;
+  el('garageCoins').innerHTML = ICON.coin + ' ' + save.coins;
   CARS.forEach(c => {
     const owned = carOwned(c.key), on = save.car === c.key || (!save.car && c.key === 'racerx');
     const card = document.createElement('div');
@@ -1821,7 +1994,7 @@ function renderGarage(){
       '<span class="ef">' + (LANG === 'en' ? c.tagEn : c.tag) + '</span>' +
       bars(t('stSpeed'), c.top) + bars(t('stAccel'), c.accel) + bars(t('stGrip'), c.handle) + bars(t('stBoost'), c.boost) +
       '</span>' +
-      '<button class="buy">' + (on ? t('carSelected') : (owned ? t('carPick') : '🪙 ' + c.price)) + '</button>';
+      '<button class="buy">' + (on ? t('carSelected') : (owned ? t('carPick') : ICON.coin + ' ' + c.price)) + '</button>';
     const btn = card.querySelector('.buy');
     btn.disabled = on || (!owned && save.coins < c.price);
     btn.addEventListener('click', () => {
@@ -1882,10 +2055,10 @@ const GRAV = 22;
 
 /* ---------- upgrades ---------- */
 const UPG = [
-  {k:'spd',   ico:'🚀', key2:'upSpd',   ef:l => STR.ar.efSpd(l),   efEn:l => STR.en.efSpd(l)},
-  {k:'accel', ico:'⚡', key2:'upAccel', ef:l => STR.ar.efAccel(l), efEn:l => STR.en.efAccel(l)},
-  {k:'ctl',   ico:'🎯', key2:'upCtl',   ef:l => STR.ar.efCtl(l),   efEn:l => STR.en.efCtl(l)},
-  {k:'boost', ico:'🔥', key2:'upBoost', ef:l => STR.ar.efBoost(l), efEn:l => STR.en.efBoost(l)}
+  {k:'spd',   ico:ICON.spd, key2:'upSpd',   ef:l => STR.ar.efSpd(l),   efEn:l => STR.en.efSpd(l)},
+  {k:'accel', ico:ICON.accel, key2:'upAccel', ef:l => STR.ar.efAccel(l), efEn:l => STR.en.efAccel(l)},
+  {k:'ctl',   ico:ICON.ctl, key2:'upCtl',   ef:l => STR.ar.efCtl(l),   efEn:l => STR.en.efCtl(l)},
+  {k:'boost', ico:ICON.boost, key2:'upBoost', ef:l => STR.ar.efBoost(l), efEn:l => STR.en.efBoost(l)}
 ];
 const MAXLVL = 4, UP_COST = [120, 260, 480, 800];
 const upLvl = k => Math.max(0, Math.min(MAXLVL, save.up[k] | 0));
@@ -1934,7 +2107,7 @@ function applyLevel(i, seed){
   updateCamera(1, true);
   el('lvlEmoji').textContent = theme.emoji;
   el('lvlName').textContent = thLabel(theme);
-  el('introName').textContent = theme.emoji + ' ' + thLabel(theme);
+  el('introName').textContent = thLabel(theme);
   el('introGoal').textContent = t('intro')(0, theme.len);
   introEl.classList.add('on');
   clearTimeout(introT); introT = setTimeout(() => introEl.classList.remove('on'), 3400);
@@ -1965,8 +2138,10 @@ let RES = null;
 function paintRes(){
   if (!RES) return;
   const {dist, finished, hasNext, distCoins, reason} = RES;
-  el('resTitle').textContent = finished ? (hasNext ? t('finishTitle') : t('allDone'))
-    : (reason === 'pit' ? t('pitTitle') : (reason === 'stop' ? t('stopTitle') : t('crashTitle')));
+  const tIcon = finished ? (hasNext ? ICON.flag : ICON.trophy)
+    : (reason === 'pit' ? ICON.hole : (reason === 'stop' ? ICON.stop : ICON.boom));
+  el('resTitle').innerHTML = tIcon + ' ' + (finished ? (hasNext ? t('finishTitle') : t('allDone'))
+    : (reason === 'pit' ? t('pitTitle') : (reason === 'stop' ? t('stopTitle') : t('crashTitle'))));
   el('resDist').textContent = Math.round(dist) + ' ' + t('m');
   el('resCoins').textContent = G.coins;
   el('resStars').textContent = G.stars + '/3';
@@ -1975,7 +2150,7 @@ function paintRes(){
   el('resNote').textContent = (finished
     ? (hasNext ? t('unlocked') : t('allDone'))
     : (G.combo > 0 ? t('bestCombo') + G.combo : ''))
-    + (distCoins > 0 ? ' · +' + distCoins + ' 🪙' + t('distCoins') : '');
+    + (distCoins > 0 ? ' · +' + distCoins + ' ' + t('distCoins') : '');
   el('nextBtn').classList.toggle('hidden', !(finished && hasNext));
   if (typeof introEl !== 'undefined' && introEl) introEl.classList.remove('on');
 }
@@ -2021,7 +2196,7 @@ function syncHud(){
 function renderShop(){
   const list = el('shopList');
   list.innerHTML = '';
-  el('shopCoins').textContent = '🪙 ' + save.coins;
+  el('shopCoins').innerHTML = ICON.coin + ' ' + save.coins;
   UPG.forEach(u => {
     const l = upLvl(u.k), max = l >= MAXLVL, cost = upCost(u);
     const card = document.createElement('div');
@@ -2032,7 +2207,7 @@ function renderShop(){
       '<span class="mid"><span class="nm">' + t(u.key2) + '</span>' +
       '<span class="ef">' + upEffect(u, l) + '</span>' +
       '<span class="dots">' + dots + '</span></span>' +
-      '<button class="buy">' + (max ? t('max') : '🪙 ' + cost) + '</button>';
+      '<button class="buy">' + (max ? t('max') : ICON.coin + ' ' + cost) + '</button>';
     const btn = card.querySelector('.buy');
     btn.disabled = max || save.coins < cost;
     btn.addEventListener('click', () => {
@@ -2058,14 +2233,14 @@ function renderLevels(){
     const b = document.createElement('button');
     b.className = 'lvlcard' + (i === G.level ? ' on' : '') + (locked ? ' locked' : '') + (i === THEMES.length - 1 ? ' wide' : '');
     b.innerHTML = '<span class="no">' + (i+1) + '</span>' +
-      '<span class="em">' + (locked ? '🔒' : th.emoji) + '</span>' +
+      '<span class="em">' + (locked ? ICON.lock : '<b>' + (i + 1) + '</b>') + '</span>' +
       '<span class="nm">' + thLabel(th) + '</span>' +
-      '<span class="bs">' + (locked ? t('locked') : t('bestOf') + Math.round(best) + ' ' + t('m') + ' · ⭐ ' + st + '/3') + '</span>';
+      '<span class="bs">' + (locked ? t('locked') : t('bestOf') + Math.round(best) + ' ' + t('m') + ' · ' + ICON.star + ' ' + st + '/3') + '</span>';
     b.disabled = locked;
     b.addEventListener('click', () => { if (!locked){ sndUi(); startRun(i); } });
     grid.appendChild(b);
   });
-  el('lvCoins').textContent = '🪙 ' + save.coins;
+  el('lvCoins').innerHTML = ICON.coin + ' ' + save.coins;
 }
 
 /* ---------- input ---------- */
@@ -2369,11 +2544,11 @@ el('garageClose').addEventListener('click', () => { sndUi(); el('garage').classL
 el('shopBtn2').addEventListener('click', () => { sndUi(); openShop(); });
 el('langBtn').addEventListener('click', () => { sndUi(); toggleLang(); });
 el('shopClose').addEventListener('click', () => { sndUi(); el('shop').classList.add('hidden'); renderLevels(); });
-el('sndBtn').textContent = save.mute ? '🔇' : '🔊';
+el('sndBtn').innerHTML = save.mute ? ICON.sndOff : ICON.sndOn;
 el('sndBtn').addEventListener('click', () => {
   audioInit();
   save.mute = !save.mute; persist(); setMute(save.mute);
-  el('sndBtn').textContent = save.mute ? '🔇' : '🔊';
+  el('sndBtn').innerHTML = save.mute ? ICON.sndOff : ICON.sndOn;
   if (!save.mute) sndUi();
 });
 window.addEventListener('pointerdown', audioInit, {passive:true});
