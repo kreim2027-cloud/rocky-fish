@@ -1188,7 +1188,7 @@ function showCombo(txt){
 function applyLevel(i, seed){
   G.level = i;
   buildLevelWorld(i, seed);
-  G.s = 6; G.u = 0; G.v = 0; G.y = 0; G.vy = 0; G.air = false;
+  G.s = 15; G.u = 0; G.v = 0; G.y = 0; G.vy = 0; G.air = false;
   G.coins = 0; G.stars = 0; G.combo = 0; G.crashT = 0; G.shake = 0; G.mud = false; G.crashKind = 'hit'; G.offHint = false; G.grace = 0;
   G.power = 0; G.stickX = 0; G.uVel = 0; G.boostReady = true; G.boostT = 0;
   el('boostBtn').disabled = false;
@@ -1226,7 +1226,7 @@ function startRun(i){
 function endRun(reason){
   if (G.mode === 'over') return;
   G.mode = 'over';
-  const dist = Math.max(0, G.s - 6);
+  const dist = Math.max(0, G.s - 15);
   const key = 'L' + G.level;
   const distCoins = Math.floor(dist / 6);
   G.coins += distCoins;
@@ -1256,7 +1256,7 @@ function endRun(reason){
   syncHud();
 }
 function syncHud(){
-  distVal.textContent = Math.round(Math.max(0, G.s - 6));
+  distVal.textContent = Math.round(Math.max(0, G.s - 15));
   coinVal.textContent = save.coins + G.coins;
   bestVal.textContent = Math.round(save.best['L' + G.level] || 0);
   spdVal.textContent = Math.round(Math.max(0, G.v) * 3.6);
