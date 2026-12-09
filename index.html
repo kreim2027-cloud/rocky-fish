@@ -81,6 +81,28 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 .upcard .buy:disabled{filter:grayscale(.65);opacity:.45}
 .upcard.max .buy{background:rgba(255,255,255,.16);color:#9ff0c9}
 #lvCoins{font-size:13px;font-weight:900;color:#ffd166}
+#timer{position:absolute;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:13px;font-weight:900;letter-spacing:1px;color:rgba(255,255,255,.9);text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#energyWrap{position:absolute;left:14px;bottom:calc(142px + env(safe-area-inset-bottom));width:96px;height:10px;border-radius:999px;background:rgba(18,10,38,.6);border:2px solid rgba(255,255,255,.25);overflow:hidden}
+#energyFill{height:100%;width:100%;background:linear-gradient(90deg,#2f9fff,#7ee0ff);transition:width .1s linear}
+#jumpBtn{position:absolute;left:190px;bottom:calc(46px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;background:linear-gradient(180deg,#57d68a,#1f9e58);border:3px solid rgba(255,255,255,.5);color:#fff;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:auto;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+#jumpBtn:disabled{filter:grayscale(.7);opacity:.45}
+#pauseBtn{position:absolute;top:calc(10px + env(safe-area-inset-top));left:104px;width:38px;height:38px;border-radius:50%;background:rgba(18,10,38,.55);border:2px solid rgba(255,255,255,.16);color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+#pause{background:rgba(13,7,32,.9);backdrop-filter:blur(8px)}
+#resTime{font-size:13px;font-weight:900;color:#9fe0ff}
+.carcard{width:100%;display:flex;gap:10px;align-items:flex-start;border-radius:16px;padding:10px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:2px solid rgba(255,255,255,.16);pointer-events:auto;color:#fff;font-family:inherit;text-align:right}
+.carcard.on{border-color:#ffd166;box-shadow:0 0 0 3px rgba(255,209,102,.22)}
+.carcard .swatch{width:34px;height:34px;border-radius:10px;flex:none;border:2px solid rgba(255,255,255,.5)}
+.carcard .mid{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.carcard .nm{font-size:14px;font-weight:900}
+.carcard .ef{font-size:11px;opacity:.8}
+.carcard .st{display:flex;align-items:center;gap:6px;font-size:10px;opacity:.9}
+.carcard .st b{font-weight:800;width:38px}
+.carcard .buy{font-size:12px;font-weight:900;border-radius:12px;padding:8px 10px;background:linear-gradient(180deg,#ffe066,#ffb703);color:#2a1200;border:0;font-family:inherit;min-width:74px;flex:none}
+.carcard .buy:disabled{filter:grayscale(.65);opacity:.45}
+#garage{background:rgba(13,7,32,.97);backdrop-filter:blur(10px);justify-content:flex-start;padding-top:calc(20px + env(safe-area-inset-top));gap:8px;overflow-y:auto}
+#garageHead{font-size:20px;font-weight:900}
+#garageCoins{font-size:15px;font-weight:900;color:#ffd166;background:rgba(255,209,102,.14);border:2px solid rgba(255,209,102,.35);border-radius:999px;padding:4px 14px}
+#garageList{width:100%;max-width:390px;display:flex;flex-direction:column;gap:7px}
 #loader{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#120a26;color:#fff;font-weight:800;letter-spacing:2px;font-size:13px;z-index:50}
 </style>
 </head>
@@ -96,9 +118,13 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
     </div>
     <button id="gear" aria-label="المستويات">☰</button>
     <button id="sndBtn" aria-label="الصوت">🔊</button>
+    <button id="pauseBtn" aria-label="إيقاف مؤقت">⏸</button>
     <div id="lvlChip"><span id="lvlEmoji">🌱</span><span id="lvlName">الحديقة</span></div>
+    <div id="timer">0:00</div>
     <div id="speedo"><b id="spdVal">0</b><i>KM/H</i></div>
+    <div id="energyWrap"><div id="energyFill"></div></div>
     <button id="boostBtn">بوست</button>
+    <button id="jumpBtn">قفز</button>
     <div id="progress"><div id="progressFill"></div></div>
   </div>
   <div id="stick"><div id="knob"></div></div>
@@ -113,11 +139,13 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
     <div id="resLbl">المسافة</div>
     <div id="resDist">0 م</div>
     <div class="sub" id="resLine">جمعت <b id="resCoins">0</b> 🪙 · ⭐ <b id="resStars">0/3</b></div>
+    <div id="resTime">الوقت 0:00</div>
     <div class="sub" id="resNote" style="color:#9ff0c9;font-weight:800"></div>
     <div id="resBtns">
       <button class="btn" id="againBtn">تاني</button>
       <button class="btn ghost hidden" id="nextBtn">المستوى الجاي ➜</button>
       <button class="btn ghost" id="shopBtn2">ترقيات 🛠️</button>
+      <button class="btn ghost" id="garageBtn2">سيارات 🚗</button>
     </div>
   </div>
 
@@ -126,8 +154,23 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
     <div id="lvSub">خلّص كل مستوى تفتح اللي بعده</div>
     <div id="lvGrid"></div>
     <div id="lvCoins">🪙 0</div>
+    <button class="btn ghost" id="garageBtn" style="margin-top:2px">سيارات 🚗</button>
     <button class="btn ghost" id="shopBtn" style="margin-top:2px">ترقيات 🛠️</button>
     <button class="btn ghost" id="lvClose" style="margin-top:8px">رجع للعب</button>
+  </div>
+
+  <div class="screen hidden" id="garage">
+    <div id="garageHead">الجراج 🚗</div>
+    <div id="garageCoins">🪙 0</div>
+    <div id="garageList"></div>
+    <button class="btn ghost" id="garageClose" style="margin-top:6px">رجوع</button>
+  </div>
+
+  <div class="screen hidden" id="pause">
+    <div style="font-size:22px;font-weight:900;color:#ffd166">وقفة</div>
+    <button class="btn" id="resumeBtn">كمل</button>
+    <button class="btn ghost" id="restartBtn">من الأول</button>
+    <button class="btn ghost" id="quitBtn">المستويات</button>
   </div>
 
   <div class="screen hidden" id="shop">
@@ -1509,6 +1552,10 @@ function buildCar(){
     wheels.push(w);
   }
   car.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  // parts the garage can repaint
+  car.userData.paint = car.children.filter(m => m.material && m.material.color && [0xff7a2f, 0xe04f18].includes(m.material.color.getHex()));
+  car.userData.accent = car.children.filter(m => m.material && m.material.color && m.material.color.getHex() === 0xffd166);
+  car.userData.neon = car.children.filter(m => m.material && m.material.color && m.material.color.getHex() === 0xff3b3b);
   scene.add(car);
 }
 const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.7, 16), new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:0.25}));
@@ -1604,10 +1651,88 @@ function sndWin(){
   notes.forEach((f, i) => tone(f, 0.22, 'triangle', 0.16, f * 1.01, i * 0.11));
 }
 function sndScrape(){ noiseBurst(0.1, 0.08, 2600, 2.2); }
+/* ================= CARS + GARAGE ================= */
+/* Each car is one clear strength and one clear weakness. The base car is free and never locked. */
+const CARS = [
+  { key: 'racerx', name: 'Racer X', ar: 'راسر إكس', price: 0, body: 0xff7a2f, accent: 0xffd166, neon: 0,
+    top: 1.00, accel: 1.00, handle: 1.00, boost: 1.00,
+    tag: 'متوازن', tagEn: 'Balanced' },
+  { key: 'bolt', name: 'Blue Bolt', ar: 'بلو بولت', price: 900, body: 0x2f6fe0, accent: 0x9fe0ff, neon: 0,
+    top: 0.94, accel: 1.16, handle: 1.02, boost: 1.00,
+    tag: 'تسارع أعلى · سرعة أقل', tagEn: 'Quick off the mark, lower top end' },
+  { key: 'dune', name: 'Dune Bug', ar: 'دون باج', price: 1200, body: 0xe0a020, accent: 0x8a5c2e, neon: 0,
+    top: 1.02, accel: 0.96, handle: 1.16, boost: 1.00,
+    tag: 'تماسك أعلى · تسارع أقل', tagEn: 'Grips harder, slower to recover' },
+  { key: 'gecko', name: 'Green Gecko', ar: 'جرين جيكو', price: 1500, body: 0x35a05a, accent: 0xb6f09a, neon: 0,
+    top: 1.06, accel: 1.04, handle: 0.92, boost: 1.00,
+    tag: 'سرعة أعلى · توجيه أبطأ', tagEn: 'Faster, heavier steering' },
+  { key: 'night', name: 'Night Runner', ar: 'نايت رانر', price: 2200, body: 0x24222c, accent: 0x8a5cff, neon: 0x9d6bff,
+    top: 0.98, accel: 1.00, handle: 1.00, boost: 1.22,
+    tag: 'اندفاع أقوى · سرعة أقل', tagEn: 'Big boost, slightly lower top' }
+];
+let CAR = CARS[0];
+
+function carOwned(key){ return key === 'racerx' || !!(save.owned && save.owned[key]); }
+function applyCar(){
+  CAR = CARS.find(c => c.key === save.car) || CARS[0];
+  if (!carOwned(CAR.key)) CAR = CARS[0];
+  // paint the body
+  if (car && car.userData.paint) car.userData.paint.forEach(m => m.material.color.setHex(CAR.body));
+  if (car && car.userData.accent) car.userData.accent.forEach(m => m.material.color.setHex(CAR.accent));
+  if (car && car.userData.neon) car.userData.neon.forEach(m => m.material.color.setHex(CAR.neon || CAR.accent));
+}
+
+function carSpeedMul(){ return CAR.top * (1 + upLvl('spd') * 0.05); }
+function carDecay(){ return DECAY_K / (CAR.top * (1 + upLvl('spd') * 0.05)); }
+function carSteer(){ return STEER_MAX * CAR.handle * (1 + upLvl('ctl') * 0.08); }
+function carSteerResp(){ return STEER_RESP * CAR.handle * (1 + upLvl('ctl') * 0.06); }
+function carBoostMul(){ return CAR.boost * (1 + upLvl('boost') * 0.10); }
+function carAccel(){ return CAR.accel * (1 + upLvl('accel') * 0.06); }
+
+function renderGarage(){
+  const list = el('garageList');
+  if (!list) return;
+  list.innerHTML = '';
+  el('garageCoins').textContent = '🪙 ' + save.coins;
+  CARS.forEach(c => {
+    const owned = carOwned(c.key), on = save.car === c.key || (!save.car && c.key === 'racerx');
+    const card = document.createElement('div');
+    card.className = 'carcard' + (on ? ' on' : '');
+    const bars = (label, v) => {
+      let dots = '';
+      const n = Math.round(Math.max(1, Math.min(5, v * 4)));
+      for (let i = 0; i < 5; i++) dots += '<i class="' + (i < n ? 'on' : '') + '"></i>';
+      return '<span class="st"><b>' + label + '</b><span class="dots">' + dots + '</span></span>';
+    };
+    card.innerHTML =
+      '<span class="swatch" style="background:#' + c.body.toString(16).padStart(6, '0') + '"></span>' +
+      '<span class="mid"><span class="nm">' + c.name + '</span>' +
+      '<span class="ef">' + c.tag + '</span>' +
+      bars('سرعة', c.top) + bars('تسارع', c.accel) + bars('تحكم', c.handle) + bars('اندفاع', c.boost) +
+      '</span>' +
+      '<button class="buy">' + (on ? 'مختارة' : (owned ? 'اختار' : '🪙 ' + c.price)) + '</button>';
+    const btn = card.querySelector('.buy');
+    btn.disabled = on || (!owned && save.coins < c.price);
+    btn.addEventListener('click', () => {
+      if (on) return;
+      if (!owned){
+        if (save.coins < c.price) return;
+        save.coins -= c.price;
+        save.owned = save.owned || {};
+        save.owned[c.key] = true;
+        sndBuy();
+      } else sndUi();
+      save.car = c.key;
+      persist(); applyCar(); renderGarage(); syncHud();
+    });
+    list.appendChild(card);
+  });
+}
+function openGarage(){ renderGarage(); el('garage').classList.remove('hidden'); }
 
 /* ---------- save ---------- */
 const SAVE_KEY = 'rockyfish.v2';
-let save = {coins:0, unlocked:1, level:0, best:{}, bestAll:0, stars:{}, up:{spd:0,ctl:0,launch:0,magnet:0}, mute:false};
+let save = {coins:0, unlocked:1, level:0, best:{}, bestAll:0, stars:{}, up:{spd:0,accel:0,ctl:0,boost:0}, owned:{racerx:true}, car:'racerx', mute:false};
 try {
   const raw = localStorage.getItem(SAVE_KEY);
   if (raw){
@@ -1616,13 +1741,16 @@ try {
     save.level = p.level|0; save.best = p.best || {}; save.bestAll = +p.bestAll || 0;
     save.stars = p.stars || {};
     save.up = p.up || save.up;
+    save.owned = p.owned || save.owned;
+    save.car = p.car || save.car;
     save.mute = !!p.mute;
   } else {
     const old = localStorage.getItem('rockyfish.v1');
     if (old){ const p = JSON.parse(old); save.coins = p.coins|0; save.bestAll = +p.best||0; save.best['L0'] = +p.best||0; }
   }
 } catch(e){}
-if (!save.up) save.up = {spd:0,ctl:0,launch:0,magnet:0};
+if (!save.up) save.up = {spd:0,accel:0,ctl:0,boost:0};
+if (!save.owned) save.owned = {racerx:true};
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} };
 
 /* ---------- state ---------- */
@@ -1631,7 +1759,8 @@ const G = {
   s: 6, u: 0, v: 0,
   y: 0, vy: 0, air: false,
   coins: 0, stars: 0, combo: 0, crashT: 0, shake: 0, mud: false, crashKind: 'hit',
-  stickX: 0, power: 0, uVel: 0, boostReady: true, boostT: 0
+  stickX: 0, power: 0, uVel: 0, boostReady: true, boostT: 0,
+  energy: 1, jumpCd: 0, time: 0, paused: false
 };
 let DECAY_K = 0.011;
 const DECAY_C = 0.03;
@@ -1640,22 +1769,22 @@ const GRAV = 22;
 
 /* ---------- upgrades ---------- */
 const UPG = [
-  {k:'spd',    ico:'\u{1F680}', nm:'\u0645\u062d\u0631\u0643',    ef:l => l ? '\u064a\u0641\u0636\u0644 \u0633\u0631\u064a\u0639 \u0623\u0637\u0648\u0644 \u00b7 +' + (l*7) + '%' : '\u0633\u0631\u0639\u0629 \u062a\u0641\u0636\u0644 \u0645\u0639\u0627\u0643 \u0623\u0637\u0648\u0644'},
-  {k:'ctl',    ico:'\u{1F3AF}', nm:'\u062a\u062d\u0643\u0645',    ef:l => l ? '\u062a\u0648\u062c\u064a\u0647 \u0623\u0633\u0631\u0639 \u00b7 +' + (l*10) + '%' : '\u062a\u0648\u062c\u064a\u0647 \u0623\u0633\u0631\u0639'},
-  {k:'launch', ico:'\u{1F3F9}', nm:'\u0642\u0627\u0630\u0641',    ef:l => l ? '\u0631\u0645\u064a\u0629 \u0627\u0644\u0628\u062f\u0627\u064a\u0629 \u00b7 +' + (l*10) + '%' : '\u0631\u0645\u064a\u0629 \u0628\u062f\u0627\u064a\u0629 \u0623\u0642\u0648\u0649'},
-  {k:'magnet', ico:'\u{1F9F2}', nm:'\u0645\u063a\u0646\u0627\u0637\u064a\u0633', ef:l => l ? '\u064a\u062c\u0645\u0639 \u0627\u0644\u0639\u0645\u0644\u0627\u062a \u0645\u0646 \u0628\u0639\u064a\u062f \u00b7 +' + (l*38) + '%' : '\u064a\u062c\u0645\u0639 \u0627\u0644\u0639\u0645\u0644\u0627\u062a \u0645\u0646 \u0628\u0639\u064a\u062f'}
+  {k:'spd',   ico:'🚀', nm:'السرعة القصوى', ef:l => l ? 'سرعة أعلى · +' + (l*5) + '%' : 'سرعة أعلى'},
+  {k:'accel', ico:'⚡', nm:'التسارع',       ef:l => l ? 'ترجع لسرعتك أسرع · +' + (l*6) + '%' : 'ترجع لسرعتك أسرع'},
+  {k:'ctl',   ico:'🎯', nm:'التحكم',        ef:l => l ? 'توجيه أسرع · +' + (l*8) + '%' : 'توجيه أسرع'},
+  {k:'boost', ico:'🔥', nm:'كفاءة الاندفاع', ef:l => l ? 'اندفاع أقوى · +' + (l*10) + '%' : 'اندفاع أقوى'}
 ];
-const MAXLVL = 4, UP_COST = [80, 190, 380, 700];
+const MAXLVL = 4, UP_COST = [120, 260, 480, 800];
 const upLvl = k => Math.max(0, Math.min(MAXLVL, save.up[k] | 0));
 const upCost = u => upLvl(u.k) >= MAXLVL ? 0 : UP_COST[upLvl(u.k)];
 function applyUpgrades(){
-  const spd = upLvl('spd'), ctl = upLvl('ctl'), mg = upLvl('magnet'), ln = upLvl('launch');
-  DECAY_K = 0.011 * (1 - 0.07 * spd);
-  STEER_MAX = 7.6 * (1 + 0.10 * ctl);
-  STEER_RESP = 7.5 * (1 + 0.08 * ctl);
-  COIN_R = 1.6 + 0.38 * mg;
-  OFFROAD_CLAMP = 15 + 2.2 * mg;
-  LAUNCH_MUL = 1 + 0.10 * ln;
+  DECAY_K = 0.011;
+  STEER_MAX = 7.6;
+  STEER_RESP = 7.5;
+  COIN_R = 1.7;
+  OFFROAD_CLAMP = 15;
+  LAUNCH_MUL = carSpeedMul();
+  applyCar();
 }
 applyUpgrades();
 setMute(save.mute);
@@ -1683,6 +1812,10 @@ function applyLevel(i, seed){
   G.s = 15; G.u = 0; G.v = 0; G.y = 0; G.vy = 0; G.air = false;
   G.coins = 0; G.stars = 0; G.combo = 0; G.crashT = 0; G.shake = 0; G.mud = false; G.crashKind = 'hit'; G.offHint = false; G.grace = 0;
   G.power = 0; G.stickX = 0; G.uVel = 0; G.boostReady = true; G.boostT = 0;
+  G.energy = 1; G.jumpCd = 0; G.time = 0; G.paused = false;
+  el('pause').classList.add('hidden');
+  el('jumpBtn').disabled = false;
+  el('energyFill').style.width = '100%';
   el('boostBtn').disabled = false;
   placeCar();
   updateCamera(1, true);
@@ -1722,11 +1855,13 @@ function endRun(reason){
   const key = 'L' + G.level;
   const distCoins = Math.floor(dist / 6);
   G.coins += distCoins;
+  const finished = reason === 'finish';
+  const earned = (finished ? 1 : 0) + (G.coins >= 45 ? 1 : 0) + (finished && G.time <= 95 ? 1 : 0);
+  G.stars = Math.max(G.stars, earned);
   save.coins += G.coins;
   save.best[key] = Math.max(save.best[key] || 0, dist);
   save.bestAll = Math.max(save.bestAll, dist);
   save.stars[key] = Math.max(save.stars[key] || 0, G.stars);
-  const finished = reason === 'finish';
   const hasNext = G.level + 1 < THEMES.length;
   if (finished && hasNext) save.unlocked = Math.max(save.unlocked, G.level + 2);
   persist();
@@ -1735,6 +1870,8 @@ function endRun(reason){
   el('resDist').textContent = Math.round(dist) + ' م';
   el('resCoins').textContent = G.coins;
   el('resStars').textContent = G.stars + '/3';
+  const ts = Math.floor(G.time);
+  el('resTime').textContent = 'الوقت ' + Math.floor(ts / 60) + ':' + String(ts % 60).padStart(2, '0');
   el('resNote').textContent = (finished
     ? (hasNext ? 'فتحت مستوى ' + THEMES[G.level+1].label + ' ' + THEMES[G.level+1].emoji : 'كملت كل المستويات 🎉')
     : (G.combo > 0 ? 'أحسن كومبو: ' + G.combo : ''))
@@ -1753,6 +1890,9 @@ function syncHud(){
   bestVal.textContent = Math.round(save.best['L' + G.level] || 0);
   spdVal.textContent = Math.round(Math.max(0, G.v) * 3.6);
   starVal.textContent = G.stars + '/3';
+  const secs = Math.floor(G.time);
+  el('timer').textContent = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+  el('energyFill').style.width = Math.round(G.energy * 100) + '%';
   progressFill.style.height = Math.min(100, (G.s / LEVEL_LEN) * 100) + '%';
 }
 
@@ -1852,7 +1992,7 @@ function onUp(e){
     powerWrap.style.opacity = '0';
     car.position.y = 0;
     if (p < 0.08){ showHint('اسحب أكتر 💪'); powerWrap.style.opacity = '1'; return; }
-    G.v = (8 + 26 * p) * LAUNCH_MUL;
+    G.v = (8 + 26 * p) * carSpeedMul();
     G.mode = 'run';
     sndJump(); engineStart();
     hintEl.style.opacity = '0';
@@ -1921,7 +2061,7 @@ function land(){
   sndLand(hard);
   G.air = false; G.y = 0;
   G.shake = hard ? 1.0 : 0.55;
-  if (hard) G.v *= 0.94;
+  if (hard) G.v *= Math.min(0.99, 0.88 + carAccel() * 0.08);
   G.vy = 0;
   for (const o of obstacles){
     if (Math.abs(o.s - G.s) < o.l*0.9 + 0.6 && Math.abs(o.u - G.u) < o.w*0.9 + 0.45){ crash('hit'); return; }
@@ -1932,7 +2072,7 @@ function update(dt){
   const t = performance.now() * 0.001;
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 2.2);
   if (G.mode === 'run'){
-    let decel = DECAY_K * G.v + DECAY_C;
+    let decel = carDecay() * G.v + DECAY_C;
     G.mud = false;
     for (const m of muds){ if (G.s > m.s0 && G.s < m.s1){ G.mud = true; decel += 2.0; } }
     const edge = roadHalfAt(G.s);
@@ -1948,8 +2088,8 @@ function update(dt){
     G.s += G.v * dt;
     const speedFactor = Math.min(1, 0.34 + G.v / 18);
     const ctl = G.air ? 0.4 : 1;
-    const target = G.stickX * STEER_MAX * speedFactor * ctl;
-    G.uVel += (target - G.uVel) * Math.min(1, STEER_RESP * dt * (G.air ? 0.5 : 1));
+    const target = G.stickX * carSteer() * speedFactor * ctl;
+    G.uVel += (target - G.uVel) * Math.min(1, carSteerResp() * dt * (G.air ? 0.5 : 1));
     G.u += G.uVel * dt;
     const hw = roadHalfAt(G.s) + 6.5;
     if (G.u > hw){ G.u = hw; G.uVel *= 0.3; }
@@ -1976,7 +2116,7 @@ function update(dt){
     }
     if (G.mode === 'run'){
       placeCar();
-      car.rotation.z = -Math.max(-1, Math.min(1, G.uVel / STEER_MAX)) * 0.13;
+      car.rotation.z = -Math.max(-1, Math.min(1, G.uVel / carSteer())) * 0.13;
       if (G.air) car.rotation.x = -Math.max(-0.5, Math.min(0.5, G.vy * 0.035));
       else car.rotation.x *= 0.85;
       for (const w of wheels) w.rotation.x += G.v * dt / 0.52;
@@ -2026,6 +2166,10 @@ function update(dt){
           showCombo('نجمة! ⭐ ' + G.stars + '/3');
         }
       }
+      G.time += dt;
+      G.energy = Math.min(1, G.energy + dt * 0.11);
+      if (G.jumpCd > 0) G.jumpCd -= dt;
+      el('jumpBtn').disabled = G.jumpCd > 0 || G.air;
       if (G.v < 1.2 && !G.air) endRun('stop');
       if (G.s >= LEVEL_LEN - 4) endRun('finish');
       syncHud();
@@ -2065,17 +2209,42 @@ window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 
 el('boostBtn').addEventListener('click', () => {
   if (G.mode !== 'run' || !G.boostReady) return;
+  if (G.energy < 0.34) { showCombo('الطاقة مش كفاية ⚡'); return; }
+  G.energy -= 0.34;
   G.boostReady = false; G.boostT = 0.5;
-  G.v += 12;
+  G.v += 12 * carBoostMul();
   sndBoost();
   el('boostBtn').disabled = true;
   showCombo('بوست! 🚀');
+  setTimeout(() => { el('boostBtn').disabled = false; G.boostReady = true; }, 1400);
 });
+el('jumpBtn').addEventListener('click', () => {
+  if (G.mode !== 'run' || G.air || G.jumpCd > 0) return;
+  G.air = true; G.y = Math.max(G.y, 0.08); G.vy = 8.2; G.jumpCd = 0.95;
+  sndJump();
+});
+el('pauseBtn').addEventListener('click', () => {
+  if (G.mode !== 'run' && G.mode !== 'aim') return;
+  G.paused = true;
+  engineStop();
+  el('pause').classList.remove('hidden');
+  sndUi();
+});
+el('resumeBtn').addEventListener('click', () => {
+  G.paused = false;
+  el('pause').classList.add('hidden');
+  sndUi();
+});
+el('restartBtn').addEventListener('click', () => { G.paused = false; sndUi(); startRun(G.level); });
+el('quitBtn').addEventListener('click', () => { G.paused = false; sndUi(); el('pause').classList.add('hidden'); renderLevels(); el('levels').classList.remove('hidden'); });
 el('againBtn').addEventListener('click', () => { sndUi(); startRun(G.level); });
 el('nextBtn').addEventListener('click', () => startRun(Math.min(G.level + 1, THEMES.length - 1)));
 el('gear').addEventListener('click', () => { sndUi(); renderLevels(); el('levels').classList.remove('hidden'); });
 el('lvClose').addEventListener('click', () => { sndUi(); el('levels').classList.add('hidden'); });
 el('shopBtn').addEventListener('click', () => { sndUi(); openShop(); });
+el('garageBtn').addEventListener('click', () => { sndUi(); openGarage(); });
+el('garageBtn2').addEventListener('click', () => { sndUi(); openGarage(); });
+el('garageClose').addEventListener('click', () => { sndUi(); el('garage').classList.add('hidden'); renderLevels(); });
 el('shopBtn2').addEventListener('click', () => { sndUi(); openShop(); });
 el('shopClose').addEventListener('click', () => { sndUi(); el('shop').classList.add('hidden'); renderLevels(); });
 el('sndBtn').textContent = save.mute ? '🔇' : '🔊';
@@ -2099,11 +2268,11 @@ function loop(ts){
   if (!last) last = ts;
   const dt = Math.min(0.05, (ts - last) / 1000);
   last = ts;
-  update(dt);
+  if (!G.paused) update(dt);
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 </script>
 </body>
-</html>
+  </html>
