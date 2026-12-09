@@ -1049,3 +1049,27 @@ function person(p, yaw, sc, r){
   legs.position.y = 0.31; g.add(legs);
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.66, 0.34), mat(shirt));
   body.position.y = 0.95; g.add(body);
+  const arms = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.16, 0.18), mat(shirt));
+  arms.position.set(0, 1.12, 0); g.add(arms);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), mat(skin));
+  head.position.y = 1.5; g.add(head);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.27, 10, 6, 0, 6.28, 0, 1.3), mat(hair));
+  cap.position.y = 1.55; g.add(cap);
+  g.position.set(p.x, 0, p.z);
+  g.rotation.y = yaw;
+  g.scale.setScalar(sc);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  worldGroup.add(g);
+  return g;
+}
+
+function buildCrowd(seed){
+  crowd = [];
+  const r = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(seed + 77);
+  const step = theme.len > 700 ? 19 : 16;
+  for (let s = 60; s < LEVEL_LEN - 40; s += step){
+    for (const side of [-1, 1]){
+      if (r() > 0.72) continue;
+      const u = side * (roadHalfAt(s) + 2.6 + r() * 5.5);
+      const p = worldAt(s + r() * step * 0.6, u, new THREE.Vector3());
+      const yaw = Math.atan2(pathAt(s).tg.x, pathAt(s).tg.z) + (side > 0 ? -1.3 : 1.3) + (r() - 0.5) * 0.8;
