@@ -1,47 +1,3 @@
-      const g = person(p, yaw, 0.85 + r() * 0.4, r);
-      crowd.push({ g, phase: r() * 6.28, amp: 0.06 + r() * 0.1 });
-      if (r() < 0.3){
-        const q = worldAt(s + r() * step * 0.6, u + side * (1.4 + r()), new THREE.Vector3());
-        const g2 = person(q, yaw + (r() - 0.5), 0.8 + r() * 0.35, r);
-        crowd.push({ g: g2, phase: r() * 6.28, amp: 0.05 + r() * 0.08 });
-      }
-    }
-  }
-}
-
-function buildLamps(seed){
-  lampPosts = [];
-  const r = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(seed + 91);
-  const step = 46;
-  for (let s = 34; s < LEVEL_LEN - 20; s += step){
-    const side = (Math.round(s / step) % 2) ? 1 : -1;
-    const u = side * (roadHalfAt(s) + 2.0);
-    const p = worldAt(s, u, new THREE.Vector3());
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 6.2, 8), mat(0x3a3646));
-    post.position.set(p.x, 3.1, p.z); post.castShadow = true; worldGroup.add(post);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.16, 0.16), mat(0x3a3646));
-    arm.position.set(p.x - side * 0.7, 6.1, p.z);
-    arm.rotation.y = Math.atan2(pathAt(s).tg.x, pathAt(s).tg.z);
-    worldGroup.add(arm);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), new THREE.MeshBasicMaterial({color:0xfff2b0}));
-    bulb.position.set(p.x - side * 1.35, 5.95, p.z); worldGroup.add(bulb);
-    const halo = new THREE.Mesh(new THREE.CircleGeometry(1.5, 14), new THREE.MeshBasicMaterial({color:0xffe8a0, transparent:true, opacity:0.16, depthWrite:false}));
-    halo.position.copy(bulb.position); worldGroup.add(halo);
-    glowSprite(bulb.position.x, bulb.position.y, bulb.position.z, 2.8, worldGroup);
-    lampPosts.push({ s, pos: new THREE.Vector3(p.x - side * 1.35, 5.9, p.z), halo });
-  }
-}
-
-function buildLampLights(){
-  for (const L of lampLights){ scene.remove(L); }
-  lampLights = [];
-  const n = theme.interior ? 4 : 3;
-  for (let i = 0; i < n; i++){
-    const L = theme.interior ? new THREE.PointLight(0xffe3b8, 0, 95, 1.5) : new THREE.PointLight(0xffdca0, 0, 26, 1.6);
-    scene.add(L);
-    lampLights.push(L);
-  }
-}
 
 function updateLampLights(){
   if (!lampLights.length) return;
@@ -284,7 +240,7 @@ Object.assign(PROPS, {
 
 
 /* ---- flat desk clutter, batched into one instanced mesh per sheet type ---- */
-function scatterDecals(seed, texFn, count, uMin, uMax, sizeMin, sizeMax, y){
+function scatterDecals(seed, texFn, count, uMin, uMax, sizeMin, sizeMax, y, sMin, sMax){
   const tex = makeTex(texFn, 128);
   const geo = new THREE.PlaneGeometry(1, 1);
   geo.rotateX(-Math.PI / 2);
@@ -294,7 +250,8 @@ function scatterDecals(seed, texFn, count, uMin, uMax, sizeMin, sizeMax, y){
         pos = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const rr = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(seed);
   for (let i = 0; i < count; i++){
-    const s = 16 + rr() * (LEVEL_LEN - 40);
+    const s0 = (sMin === undefined ? 16 : sMin), s1 = (sMax === undefined ? LEVEL_LEN - 24 : sMax);
+    const s = s0 + rr() * Math.max(1, s1 - s0);
     const side = rr() < 0.5 ? -1 : 1;
     const u = side * (uMin + rr() * (uMax - uMin));
     const p = worldAt(s, u, new THREE.Vector3());
@@ -340,6 +297,57 @@ function stickyNoteTex(g, n){
   g.globalAlpha = 1;
 }
 
+
+/* ---- three stretches inside world 1: the desk top, a shelf, then down on the floor ---- */
+const SEG_DESK_END = 430, SEG_SHELF_END = 880;
+function segAt(s){ return s < SEG_DESK_END ? 'desk' : (s < SEG_SHELF_END ? 'shelf' : 'floor'); }
+
+/* a ground ribbon over one stretch, so the surface under the road changes with the stretch */
+function groundRibbon(s0, s1, halfW, y, texFn, tint, rough){
+  const pos = [], uv = [], idx = [];
+  let v = 0, k = 0;
+  for (let s = s0; s <= s1; s += STEP){
+    const tg = pathAt(s).tg, px = -tg.z, pz = tg.x;
+    const l = worldAt(s, -halfW, new THREE.Vector3()), r2 = worldAt(s, halfW, new THREE.Vector3());
+    pos.push(l.x, y, l.z, r2.x, y, r2.z);
+    uv.push(0, s / 18, 2.4, s / 18);
+    if (k > 0){ const a = v - 2, b = v; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    v += 2; k++;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  const tex = makeTex(texFn, 256);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, color: tint, roughness: rough, metalness: 0.0, side: THREE.DoubleSide }));
+  m.receiveShadow = true;
+  worldGroup.add(m);
+  return m;
+}
+function carpetTex(g, n){
+  g.fillStyle = '#4a5568'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 5200; i++){
+    g.fillStyle = ['#414c5e', '#546074', '#3b4556', '#5c6a80'][(Math.random() * 4) | 0];
+    g.globalAlpha = 0.25 + Math.random() * 0.4;
+    g.fillRect(Math.random() * n, Math.random() * n, 1 + Math.random() * 3, 1 + Math.random() * 3);
+  }
+  g.globalAlpha = 1;
+}
+function shelfBoardTex(g, n){
+  g.fillStyle = '#b58a52'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 70; i++){
+    g.strokeStyle = ['#a67c46', '#c79a61', '#96703e'][(Math.random() * 3) | 0];
+    g.globalAlpha = 0.35; g.lineWidth = 1 + Math.random() * 3;
+    const y = Math.random() * n;
+    g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(n * 0.3, y + 7, n * 0.7, y - 7, n, y); g.stroke();
+  }
+  g.globalAlpha = 1;
+  g.strokeStyle = '#8a6535'; g.lineWidth = 3; g.globalAlpha = 0.5;
+  for (let k = 1; k < 3; k++){ const y = n * k / 3; g.beginPath(); g.moveTo(0, y); g.lineTo(n, y); g.stroke(); }
+  g.globalAlpha = 1;
+}
+
 /* ---- the desk itself, and the room it sits in ---- */
 function buildInterior(seed){
   lampPosts = [];
@@ -347,7 +355,7 @@ function buildInterior(seed){
   const mid = pts[(pts.length / 2) | 0];
 
   // desk edge: a visible lip and a drop to the carpet
-  for (let s = 0; s < LEVEL_LEN; s += 8){
+  for (let s = 0; s < SEG_DESK_END; s += 8){
     const tg = pathAt(s).tg, pxv = -tg.z, pzv = tg.x, p = worldAt(s, 0, new THREE.Vector3());
     const w = 19;
     for (const side of [-1, 1]){
@@ -477,7 +485,7 @@ function buildInterior(seed){
   /* tall props stand further back so they frame the road instead of blocking the view ahead */
   const TALL = new Set([propDeskLamp, propMonitor, propChair, propBookcase, propPencilCup, propPlantDesk]);
   let k = 0;
-  for (let s = 30; s < LEVEL_LEN - 40; s += 33){
+  for (let s = 30; s < SEG_DESK_END - 24; s += 33){
     for (const side of [-1, 1]){
       if (r() > 0.86) continue;
       const sUse = s + r() * 15;
@@ -495,7 +503,7 @@ function buildInterior(seed){
                propEraserBig, propClip, propPhone, propClip, propStickyNotes, propPaperStack,
                propEraserBig, propStapler];
   let m2 = 0;
-  for (let s = 18; s < LEVEL_LEN - 18; s += 13){
+  for (let s = 18; s < SEG_DESK_END - 16; s += 13){
     for (const side of [-1, 1]){
       if (r() > 0.64) continue;
       const sUse = s + r() * 10;
@@ -508,8 +516,87 @@ function buildInterior(seed){
   }
   /* flat clutter on the desk surface: one instanced draw per sheet type, so the
      surface is busy without adding draw calls */
-  scatterDecals(seed + 11, paperSheetTex, 280, ROAD_HALF + 1.1, 17.8, 1.5, 4.8, 0.05);
-  scatterDecals(seed + 23, stickyNoteTex, 160, ROAD_HALF + 0.9, 17.0, 0.9, 2.1, 0.062);
+  scatterDecals(seed + 11, paperSheetTex, 170, ROAD_HALF + 1.1, 17.8, 1.5, 4.8, 0.05, 16, SEG_DESK_END - 14);
+  scatterDecals(seed + 23, stickyNoteTex, 95, ROAD_HALF + 0.9, 17.0, 0.9, 2.1, 0.062, 16, SEG_DESK_END - 14);
+
+  /* ---- stretch 2: the shelf. Books stand shoulder to shoulder either side, so the
+     road reads as a gap between rows of books on a wooden board. ---- */
+  groundRibbon(SEG_DESK_END - 12, SEG_SHELF_END + 10, 46, 0.012, shelfBoardTex, 0xffffff, 0.85);
+  const BOOK_COLS = [0xc0392b, 0x2f6fb0, 0x2f8f4a, 0xe0a020, 0x7d4bb0, 0xd9552f, 0x2b6f6f, 0xd8d2c0, 0x8a3b5c];
+  let bk = 0;
+  for (let s = SEG_DESK_END + 4; s < SEG_SHELF_END - 4; s += 3.4){
+    for (const side of [-1, 1]){
+      const h = 7 + r() * 9;
+      const w = 1.4 + r() * 1.2;
+      const d = 4.6 + r() * 2.2;
+      const u = side * (ROAD_HALF + 1.5 + d * 0.5 + r() * 1.2);
+      const p = worldAt(s + r() * 1.4, u, new THREE.Vector3());
+      const yaw = Math.atan2(pathAt(s).tg.x, pathAt(s).tg.z) + (r() - 0.5) * 0.12;
+      const book = new THREE.Mesh(new THREE.BoxGeometry(d, h, w), mat(BOOK_COLS[bk % BOOK_COLS.length]));
+      book.position.set(p.x, h / 2, p.z);
+      book.rotation.y = yaw;
+      book.castShadow = true; book.receiveShadow = true;
+      worldGroup.add(book);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(d * 1.01, h * 0.10, w * 1.02), mat(0xf0e3c4));
+      band.position.set(p.x, h * 0.72, p.z); band.rotation.y = yaw; worldGroup.add(band);
+      bk++;
+      if (r() < 0.18){
+        const lean = new THREE.Mesh(new THREE.BoxGeometry(d * 0.9, 1.2 + r(), w * 1.6), mat(BOOK_COLS[(bk + 3) % BOOK_COLS.length]));
+        lean.position.set(p.x + (r() - 0.5) * 2, 0.6, p.z + (r() - 0.5) * 2);
+        lean.rotation.y = yaw + 0.5; worldGroup.add(lean);
+      }
+    }
+  }
+  // the shelf edge either side, with a drop beyond it
+  for (const side of [-1, 1]){
+    const pos2 = [], idx2 = [];
+    let v2 = 0, kk = 0;
+    for (let s = SEG_DESK_END - 12; s <= SEG_SHELF_END + 10; s += STEP){
+      const w = worldAt(s, side * 30, new THREE.Vector3());
+      const w2 = worldAt(s, side * 34, new THREE.Vector3());
+      pos2.push(w.x, 0.02, w.z, w2.x, -9, w2.z);
+      if (kk > 0){ const a = v2 - 2, b = v2; idx2.push(a, b, a + 1, a + 1, b, b + 1); }
+      v2 += 2; kk++;
+    }
+    const g2 = new THREE.BufferGeometry();
+    g2.setAttribute('position', new THREE.Float32BufferAttribute(pos2, 3));
+    g2.setIndex(idx2); g2.computeVertexNormals();
+    worldGroup.add(new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ color: 0x8a6535, roughness: 0.85, side: THREE.DoubleSide })));
+  }
+
+  /* ---- stretch 3: down on the floor. Carpet, table legs, dust and cables. ---- */
+  groundRibbon(SEG_SHELF_END - 10, LEVEL_LEN + 10, 62, 0.012, carpetTex, 0xffffff, 0.95);
+  groundRibbon(SEG_SHELF_END - 10, LEVEL_LEN + 10, ROAD_HALF * 1.36, 0.045, carpetTex, 0xffffff, 0.95);
+  for (let s = SEG_SHELF_END + 6; s < LEVEL_LEN - 20; s += 26){
+    const side = (Math.round(s / 26) % 2) ? 1 : -1;
+    const u = side * (ROAD_HALF + 6 + r() * 9);
+    const p = worldAt(s, u, new THREE.Vector3());
+    const rad = 2.4 + r() * 2.2, hh = 52 + r() * 14;
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 1.12, hh, 12), mat(0x6f4a2a));
+    leg.position.set(p.x, hh / 2, p.z); leg.castShadow = true; worldGroup.add(leg);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(rad * 1.25, rad * 1.35, 1.6, 12), mat(0x3a3646));
+    foot.position.set(p.x, 0.8, p.z); worldGroup.add(foot);
+  }
+  for (let i = 0; i < 46; i++){
+    const s = SEG_SHELF_END + 10 + r() * (LEVEL_LEN - SEG_SHELF_END - 40);
+    const side = r() < 0.5 ? -1 : 1;
+    const u = side * (ROAD_HALF + 1.2 + r() * 14);
+    const p = worldAt(s, u, new THREE.Vector3());
+    const rr2 = 0.8 + r() * 2.2;
+    const bunny = new THREE.Mesh(new THREE.SphereGeometry(rr2, 8, 6), mat(0x9aa3b0));
+    bunny.scale.y = 0.55;
+    bunny.position.set(p.x, rr2 * 0.5, p.z); worldGroup.add(bunny);
+    contactBlob(p.x, 0.03, p.z, rr2 * 1.6, worldGroup, 0.5);
+  }
+  for (let i = 0; i < 7; i++){
+    const s = SEG_SHELF_END + 30 + r() * (LEVEL_LEN - SEG_SHELF_END - 80);
+    const side = r() < 0.5 ? -1 : 1;
+    const p = worldAt(s, side * (ROAD_HALF + 4 + r() * 8), new THREE.Vector3());
+    const coil = new THREE.Mesh(new THREE.TorusGeometry(3 + r() * 2, 0.55, 7, 18), mat(0x2b2f3a));
+    coil.rotation.x = Math.PI / 2;
+    coil.position.set(p.x, 0.6, p.z); worldGroup.add(coil);
+  }
+
   // a mouse mat beside the start, so the desk surface reads immediately
   const mp = worldAt(34, -13.6, new THREE.Vector3());
   if (hasModel('rug')){
@@ -1030,46 +1117,3 @@ function buildCarV2(key, bodyCol, accCol){
 
 /* soft contact shadow kept under the car (game.js moves it) */
 const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.7, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }));
-shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.06; scene.add(shadow);
-/* ---------- sound: everything synthesised in the browser, no audio files ---------- */
-let AC = null, master = null, comp = null, musicBus = null, sfxBus = null, engBus = null, muted = false;
-let eng = null, mus = null, noiseBuf = null;
-
-function audioInit(){
-  if (AC){ if (AC.state === 'suspended') AC.resume(); return; }
-  const C = window.AudioContext || window.webkitAudioContext;
-  if (!C) return;
-  try { AC = new C(); } catch(e){ AC = null; return; }
-  comp = AC.createDynamicsCompressor();
-  comp.threshold.value = -15; comp.knee.value = 14; comp.ratio.value = 4.5;
-  comp.attack.value = 0.004; comp.release.value = 0.16;
-  comp.connect(AC.destination);
-  master = AC.createGain(); master.gain.value = muted ? 0 : 1; master.connect(comp);
-  musicBus = AC.createGain(); musicBus.gain.value = 0.0001; musicBus.connect(master);
-  sfxBus = AC.createGain(); sfxBus.gain.value = 0.95; sfxBus.connect(master);
-  engBus = AC.createGain(); engBus.gain.value = 1.0; engBus.connect(master);
-  // one noise buffer for every percussive sound
-  const n = AC.sampleRate * 1.2 | 0;
-  noiseBuf = AC.createBuffer(1, n, AC.sampleRate);
-  const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-  musicStart();
-}
-function setMute(m){
-  muted = !!m;
-  if (master) master.gain.setTargetAtTime(muted ? 0 : 1, AC.currentTime, 0.05);
-}
-function aNow(){ return AC ? AC.currentTime : 0; }
-
-/* ---- small helpers ---- */
-function env(g, t, peak, atk, dec){
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + atk);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + atk + dec);
-}
-function noiseSrc(t, dur, rate){
-  const s = AC.createBufferSource();
-  s.buffer = noiseBuf;
-  s.playbackRate.value = rate || 1;
-  s.loop = true;
-  s.start(t, Math.random() * 0.9);
