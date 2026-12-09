@@ -29,7 +29,8 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #speedo i{font-size:9px;opacity:.75;font-style:normal;letter-spacing:1px}
 #boostBtn{position:absolute;left:118px;bottom:calc(46px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;background:linear-gradient(180deg,#ff7b54,#e23b3b);border:3px solid rgba(255,255,255,.5);color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:auto;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 #boostBtn:disabled{filter:grayscale(.8);opacity:.45}
-#progress{position:absolute;right:8px;top:20%;bottom:20%;width:12px;border-radius:999px;background:rgba(18,10,38,.5);border:2px solid rgba(255,255,255,.18);overflow:hidden}
+#progress{position:absolute;right:8px;top:20%;bottom:20%;width:14px;border-radius:999px;background:rgba(18,10,38,.55);border:2px solid rgba(255,255,255,.28);overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+#progress::after{content:'';position:absolute;top:-7px;left:50%;transform:translateX(-50%);width:16px;height:5px;border-radius:2px;background:#ffd166;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
 #progressFill{position:absolute;bottom:0;left:0;right:0;height:0%;background:linear-gradient(180deg,#3ddc97,#9ff0c9);transition:height .12s linear}
 #stick{position:absolute;width:118px;height:118px;border-radius:50%;border:3px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);pointer-events:none;opacity:0;transition:opacity .12s}
 #knob{position:absolute;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 4px 12px rgba(0,0,0,.35);left:33px;top:33px}
@@ -1393,23 +1394,40 @@ function buildInterior(seed){
     g.setIndex(idx); g.computeVertexNormals();
     worldGroup.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: wallTex(), side: THREE.DoubleSide })));
   }
-  {
+  // shelf over each side only: the middle of the frame stays open to the room
+  for (const side of [-1, 1]){
     const pos = [], idx = [], uv = [];
     for (let k = 0; k < pts.length; k++){
       const sAt = k * STEP;
-      const l = worldAt(sAt, -58, new THREE.Vector3()), r = worldAt(sAt, 58, new THREE.Vector3());
-      pos.push(l.x, CEIL_Y, l.z, r.x, CEIL_Y, r.z);
+      const inner = worldAt(sAt, side * 17, new THREE.Vector3()), outer = worldAt(sAt, side * 56, new THREE.Vector3());
+      pos.push(inner.x, CEIL_Y, inner.z, outer.x, CEIL_Y, outer.z);
       uv.push(0, sAt / 30, 1, sAt / 30);
     }
     for (let k = 0; k < pts.length - 1; k++){
       const a = k * 2, b = a + 2;
-      idx.push(a, a + 1, b, a + 1, b + 1, b);
+      if (side > 0) idx.push(a, a + 1, b, a + 1, b + 1, b); else idx.push(a, b, a + 1, a + 1, b, b + 1);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(idx); g.computeVertexNormals();
-    worldGroup.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: shelfTex(), side: THREE.DoubleSide })));
+    worldGroup.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: shelfTex(), side: THREE.DoubleSide, color: 0xcdb695 })));
+    const ep = [], ei = [], euv = [];
+    for (let k = 0; k < pts.length; k++){
+      const sAt = k * STEP;
+      const e = worldAt(sAt, side * 17, new THREE.Vector3());
+      ep.push(e.x, CEIL_Y, e.z, e.x, CEIL_Y - 2.6, e.z);
+      euv.push(sAt / 30, 0, sAt / 30, 1);
+    }
+    for (let k = 0; k < pts.length - 1; k++){
+      const a = k * 2, b = a + 2;
+      if (side > 0) ei.push(a, b, a + 1, a + 1, b, b + 1); else ei.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+    const eg = new THREE.BufferGeometry();
+    eg.setAttribute('position', new THREE.Float32BufferAttribute(ep, 3));
+    eg.setAttribute('uv', new THREE.Float32BufferAttribute(euv, 2));
+    eg.setIndex(ei); eg.computeVertexNormals();
+    worldGroup.add(new THREE.Mesh(eg, new THREE.MeshLambertMaterial({ color: 0x8a6640, side: THREE.DoubleSide })));
   }
   for (let sAt = 70; sAt < LEVEL_LEN - 60; sAt += 128){
     const p = worldAt(sAt, 51.4, new THREE.Vector3());
@@ -1433,16 +1451,16 @@ function buildInterior(seed){
   }
 
   // hanging lamps over the desk, so the upper band has shape
-  for (let sAt = 90; sAt < LEVEL_LEN - 40; sAt += 150){
-    const p = worldAt(sAt, 0, new THREE.Vector3());
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 16, 6), mat(0x2b2f3a));
-    cord.position.set(p.x, CEIL_Y - 8, p.z); worldGroup.add(cord);
-    const shade = new THREE.Mesh(new THREE.ConeGeometry(5.2, 4.4, 16, 1, true), mat(0x2f6f8f));
-    shade.position.set(p.x, CEIL_Y - 17.5, p.z); worldGroup.add(shade);
+  for (let sAt = 120; sAt < LEVEL_LEN - 40; sAt += 140){
+    const p = worldAt(sAt, (Math.round(sAt / 140) % 2 ? 1 : -1) * 15.5, new THREE.Vector3());
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 22, 6), mat(0x2b2f3a));
+    cord.position.set(p.x, CEIL_Y - 11, p.z); worldGroup.add(cord);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(4.2, 3.6, 16, 1, true), mat(0x2f6f8f));
+    shade.position.set(p.x, CEIL_Y - 23, p.z); worldGroup.add(shade);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(1.5, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
-    bulb.position.set(p.x, CEIL_Y - 19.4, p.z); worldGroup.add(bulb);
+    bulb.position.set(p.x, CEIL_Y - 24.6, p.z); worldGroup.add(bulb);
     const pool = new THREE.PointLight(0xffe9b8, 9, 60, 1.6);
-    pool.position.set(p.x, CEIL_Y - 20, p.z); worldGroup.add(pool);
+    pool.position.set(p.x, CEIL_Y - 25, p.z); worldGroup.add(pool);
   }
   // framed pictures on the walls
   const FRAMES = [0x8a6a44, 0x3f6fb0, 0x7d4bb0];
@@ -1464,12 +1482,21 @@ function buildInterior(seed){
   const LANDMARKS = [propPencilCup, propMug, propDeskLamp, propBookStack, propKeyboard,
                      propPhone, propStickyNotes, propStapler, propPlantDesk, propRulerBig, propMonitor, propPaperStack];
   let k = 0;
-  for (let s = 46; s < LEVEL_LEN - 46; s += 84){
+  for (let s = 38; s < LEVEL_LEN - 40; s += 46){
     const side = (k % 2) ? 1 : -1;
-    const u = side * (12.5 + r() * 3.5);
-    const p = worldAt(s + r() * 14, u, new THREE.Vector3());
-    LANDMARKS[k % LANDMARKS.length](p, 2.0 + r() * 0.8, r);
+    const u = side * (10.5 + r() * 2.5);
+    const p = worldAt(s + r() * 8, u, new THREE.Vector3());
+    LANDMARKS[k % LANDMARKS.length](p, 2.4 + r() * 0.9, r);
     k++;
+  }
+  const SMALL = [propClip, propStickyNotes, propPaperStack, propMouse, propEraserBig];
+  let m = 0;
+  for (let s = 24; s < LEVEL_LEN - 20; s += 23){
+    const side = (m % 2) ? 1 : -1;
+    const u = side * (6.4 + r() * 2.2);
+    const p = worldAt(s + r() * 9, u, new THREE.Vector3());
+    SMALL[m % SMALL.length](p, 1.1 + r() * 0.7, r);
+    m++;
   }
   // a mouse mat beside the start, so the desk surface reads immediately
   const mp = worldAt(34, -13.6, new THREE.Vector3());
