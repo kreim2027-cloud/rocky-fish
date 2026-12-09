@@ -607,6 +607,125 @@ function buildInterior(seed){
     matPad.rotation.y = Math.atan2(pathAt(30).tg.x, pathAt(30).tg.z);
     worldPadAdd(matPad);
   }
+
+  /* ---- the last hundred metres: the run used to go quiet out here ----
+     Same furniture, but dressed as densely as the rest of the floor so the
+     finish does not feel like the level ran out of things to show. */
+  {
+    const rr = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(seed + 3311);
+    const FIN0 = LEVEL_LEN - 112, FIN1 = LEVEL_LEN - 6;
+    const place = (pad) => {
+      const s2 = FIN0 + rr() * (FIN1 - FIN0);
+      const side = rr() < 0.5 ? -1 : 1;
+      const u = side * (ROAD_HALF + pad + rr() * 9.5);
+      return { s2, p: worldAt(s2, u, new THREE.Vector3()) };
+    };
+    for (let i = 0; i < 18; i++){
+      const { p } = place(1.8);
+      const rad = 1.0 + rr() * 1.7;
+      const bunny = new THREE.Mesh(new THREE.SphereGeometry(rad, 9, 7), mat(rr() < 0.4 ? 0xbcbfc4 : 0x94969e));
+      bunny.scale.set(1, 0.48 + rr() * 0.22, 1);
+      bunny.position.set(p.x, rad * 0.4, p.z);
+      bunny.castShadow = true;
+      worldGroup.add(bunny);
+      contactBlob(p.x, 0.03, p.z, rad * 1.7, worldGroup, 0.42);
+    }
+    for (let i = 0; i < 7; i++){
+      const { p } = place(2.4);
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(2.2 + rr() * 2.4, 0.46, 7, 16), mat(rr() < 0.5 ? 0x2b2f3a : 0x3c4452));
+      coil.rotation.x = Math.PI / 2; coil.rotation.z = rr() * 6.28;
+      coil.position.set(p.x, 0.5, p.z);
+      worldGroup.add(coil);
+      contactBlob(p.x, 0.03, p.z, 3.2, worldGroup, 0.35);
+    }
+    for (let i = 0; i < 6; i++){
+      const { p } = place(2.0);
+      const rad = 1.0 + rr() * 0.9;
+      const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(rad, 0), mat(0xefe8d8, { flatShading: true, roughness: 0.92 }));
+      ball.rotation.set(rr() * 6.28, rr() * 6.28, rr() * 6.28);
+      ball.position.set(p.x, rad * 0.85, p.z);
+      ball.castShadow = true;
+      worldGroup.add(ball);
+      contactBlob(p.x, 0.03, p.z, rad * 2.0, worldGroup, 0.4);
+    }
+    for (let i = 0; i < 5; i++){
+      const { p } = place(2.2);
+      const yaw = rr() * 6.28, len = 7 + rr() * 2.5;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, len, 8), mat([0xf0b429, 0x3b6fe2, 0xd9552f, 0x2f8f4a][(rr() * 4) | 0]));
+      body.rotation.z = Math.PI / 2; body.rotation.y = yaw;
+      body.position.set(p.x, 0.3, p.z);
+      body.castShadow = true;
+      worldGroup.add(body);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.9, 8), mat(0xf4e3c3));
+      tip.rotation.z = -Math.PI / 2; tip.rotation.y = yaw;
+      tip.position.set(p.x + Math.cos(yaw) * (len / 2 + 0.4), 0.3, p.z - Math.sin(yaw) * (len / 2 + 0.4));
+      worldGroup.add(tip);
+      contactBlob(p.x, 0.03, p.z, len * 0.55, worldGroup, 0.3);
+    }
+    for (let i = 0; i < 3; i++){
+      const { p } = place(2.6);
+      const bk = new THREE.Mesh(new THREE.BoxGeometry(5.6 + rr() * 1.6, 0.9, 4.0), mat([0xc0392b, 0x2f6fb0, 0x7d4bb0][i % 3]));
+      bk.rotation.y = rr() * 6.28;
+      bk.position.set(p.x, 0.46, p.z);
+      bk.castShadow = true;
+      worldGroup.add(bk);
+      const pages = new THREE.Mesh(new THREE.BoxGeometry(5.1 + rr() * 1.2, 0.62, 3.7), mat(0xf3ecd9));
+      pages.rotation.y = bk.rotation.y;
+      pages.position.set(p.x, 0.46, p.z);
+      worldGroup.add(pages);
+      contactBlob(p.x, 0.03, p.z, 4.4, worldGroup, 0.4);
+    }
+    for (let i = 0; i < 22; i++){
+      const { p } = place(1.2);
+      const rad = 0.16 + rr() * 0.34;
+      const crumb = new THREE.Mesh(new THREE.SphereGeometry(rad, 6, 5), mat(rr() < 0.5 ? 0x8a6a44 : 0xc9a86a));
+      crumb.scale.y = 0.6;
+      crumb.position.set(p.x, rad * 0.5, p.z);
+      worldGroup.add(crumb);
+    }
+    // a guaranteed cluster on the run-in, so the approach always reads dressed
+    for (let i = 0; i < 12; i++){
+      const s2 = LEVEL_LEN - 52 + (i / 11) * 42;
+      const side = (i % 2) ? 1 : -1;
+      const p = worldAt(s2, side * (ROAD_HALF + 1.5 + (i % 3) * 1.5), new THREE.Vector3());
+      if (i % 3 === 0){
+        const rad = 1.2 + rr() * 1.1;
+        const bunny = new THREE.Mesh(new THREE.SphereGeometry(rad, 9, 7), mat(0xa9adb5));
+        bunny.scale.set(1, 0.5, 1);
+        bunny.position.set(p.x, rad * 0.4, p.z);
+        bunny.castShadow = true;
+        worldGroup.add(bunny);
+        contactBlob(p.x, 0.03, p.z, rad * 1.8, worldGroup, 0.42);
+      } else if (i % 3 === 1){
+        const rad = 1.1 + rr() * 0.7;
+        const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(rad, 0), mat(0xefe8d8, { flatShading: true, roughness: 0.92 }));
+        ball.rotation.set(rr() * 6.28, rr() * 6.28, rr() * 6.28);
+        ball.position.set(p.x, rad * 0.8, p.z);
+        ball.castShadow = true;
+        worldGroup.add(ball);
+        contactBlob(p.x, 0.03, p.z, rad * 2, worldGroup, 0.4);
+      } else {
+        const yaw = rr() * 6.28, len = 6.5 + rr() * 2;
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, len, 8), mat(0xf0b429));
+        body.rotation.z = Math.PI / 2; body.rotation.y = yaw;
+        body.position.set(p.x, 0.28, p.z);
+        body.castShadow = true;
+        worldGroup.add(body);
+        contactBlob(p.x, 0.03, p.z, len * 0.55, worldGroup, 0.3);
+      }
+    }
+    for (const side of [-1, 1]){
+      const p = worldAt(LEVEL_LEN - 15, side * (ROAD_HALF + 2.6), new THREE.Vector3());
+      const rad = 2.9;
+      const bunny = new THREE.Mesh(new THREE.SphereGeometry(rad, 10, 8), mat(0xaab3c0));
+      bunny.scale.set(1.1, 0.5, 1.1);
+      bunny.position.set(p.x, rad * 0.4, p.z);
+      bunny.castShadow = true;
+      worldGroup.add(bunny);
+      contactBlob(p.x, 0.03, p.z, rad * 1.8, worldGroup, 0.45);
+    }
+  }
+
   lampPosts.sort((a, b) => a.s - b.s);
   buildLampLights();
 }
