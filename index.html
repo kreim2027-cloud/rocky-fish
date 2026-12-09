@@ -1440,8 +1440,8 @@ function buildInterior(seed){
     k++;
   }
   // a mouse mat beside the start, so the desk surface reads immediately
-  const mp = worldAt(30, -13, new THREE.Vector3());
-  const matPad = new THREE.Mesh(new THREE.BoxGeometry(26, 0.16, 34), mat(0x2c3550));
+  const mp = worldAt(34, -13.6, new THREE.Vector3());
+  const matPad = new THREE.Mesh(new THREE.BoxGeometry(10, 0.16, 22), mat(0x2c3550));
   matPad.position.set(mp.x, 0.1, mp.z);
   matPad.rotation.y = Math.atan2(pathAt(30).tg.x, pathAt(30).tg.z);
   worldPadAdd(matPad);
@@ -2573,4 +2573,4 @@ function loop(ts){
 requestAnimationFrame(loop);
 </script>
 </body>
-</html>
+                 </html>
