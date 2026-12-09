@@ -1012,3 +1012,40 @@ function buildFeatures(seed){
 let levelSeed = 1;
 function buildLevelWorld(i, seed){
   theme = THEMES[i];
+  LEVEL_LEN = theme.len;
+  levelSeed = seed || ((Math.random()*1e9)|0);
+  setSky(theme);
+  clearWorld();
+  buildPath(levelSeed);
+  if (theme.key === 'office'){ ramps = []; pits = []; pinchZones = []; bumps = []; muds = []; } else buildFeatures(levelSeed);
+  buildRoad();
+  buildRoadLines();
+  buildGround();
+  buildGrass();
+  if (theme.interior){
+    buildInterior(levelSeed);
+  } else {
+    buildScenery();
+    buildProps();
+    buildClusters(levelSeed);
+    buildCrowd(levelSeed);
+    buildLamps(levelSeed);
+    buildLandmarks(levelSeed);
+    buildLampLights();
+  }
+  buildObstacles(levelSeed);
+}
+/* ---------- roadside dressing: crowd, lamps, clusters, landmarks ---------- */
+let crowd = [], lampPosts = [], lampLights = [];
+
+const SHIRTS = [0xe23b3b, 0x2f8f4a, 0x3b6fe2, 0xffcc33, 0xff7a2f, 0x8e44ad, 0xf06292, 0x20c4c4, 0xf7f3e3, 0x3a3f4d];
+const SKINS = [0xf0c39a, 0xd9a066, 0xa8703f, 0x8d5524, 0xf7d7b5];
+const HAIRS = [0x2b1a10, 0x6f452c, 0xffcc33, 0x1a1a22, 0x9c6b3c];
+
+function person(p, yaw, sc, r){
+  const shirt = SHIRTS[(r()*SHIRTS.length)|0], skin = SKINS[(r()*SKINS.length)|0], hair = HAIRS[(r()*HAIRS.length)|0];
+  const g = new THREE.Group();
+  const legs = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.3), mat(0x3a3646));
+  legs.position.y = 0.31; g.add(legs);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.66, 0.34), mat(shirt));
+  body.position.y = 0.95; g.add(body);
