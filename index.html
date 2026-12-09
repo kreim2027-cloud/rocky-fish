@@ -26,6 +26,8 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #speedo{position:absolute;left:14px;bottom:calc(20px + env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;background:rgba(18,10,38,.5);border:3px solid rgba(255,255,255,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
 #speedo b{font-size:26px;font-weight:900;line-height:1}
 #speedo i{font-size:9px;opacity:.75;font-style:normal;letter-spacing:1px}
+#boostBtn{position:absolute;left:118px;bottom:calc(26px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;background:linear-gradient(180deg,#ff7b54,#e23b3b);border:3px solid rgba(255,255,255,.5);color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:auto;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+#boostBtn:disabled{filter:grayscale(.8);opacity:.45}
 #progress{position:absolute;right:8px;top:20%;bottom:20%;width:12px;border-radius:999px;background:rgba(18,10,38,.5);border:2px solid rgba(255,255,255,.18);overflow:hidden}
 #progressFill{position:absolute;bottom:0;left:0;right:0;height:0%;background:linear-gradient(180deg,#3ddc97,#9ff0c9);transition:height .12s linear}
 #flagMark{position:absolute;right:-3px;width:18px;text-align:center;font-size:12px;transform:translateY(50%)}
@@ -62,6 +64,7 @@ h1 span{color:#ffd166;text-shadow:0 6px 0 #b35a00,0 12px 26px rgba(0,0,0,.5)}
     </div>
     <button id="gear" aria-label="settings">⚙</button>
     <div id="speedo"><b id="spdVal">0</b><i>KM/H</i></div>
+    <button id="boostBtn">بوست</button>
     <div id="progress"><div id="progressFill"></div></div>
   </div>
   <div id="stick"><div id="knob"></div></div>
@@ -207,6 +210,41 @@ function buildRoad(){
   const stg = pathAt(2).tg;
   sl.rotation.y = Math.atan2(stg.x, stg.z);
   worldGroup.add(sl);
+  buildGate(4, 0xd23f3f, false, true);
+  buildGate(LEVEL_LEN - 10, 0x2f8f4a, true);
+}
+function buildGate(sAt, col, checkered, tall){
+  const g = new THREE.Group();
+  const {tg} = pathAt(sAt);
+  const p = worldAt(sAt, 0, new THREE.Vector3());
+  const yaw = Math.atan2(tg.x, tg.z);
+  const postM = mat(col), capM = mat(0xf3e6c8);
+  const halfW = tall ? ROAD_HALF + 2.2 : ROAD_HALF - 0.7;
+  const postH = tall ? 12 : 7.2;
+  for (const sx of [-1, 1]){
+    const post = cyl(0.55, 0.62, postH, 10, col);
+    post.position.set(sx*halfW, postH/2, 0);
+    g.add(post);
+    const cap = sph(0.7, 0xf3e6c8, 10);
+    cap.position.set(sx*halfW, postH + 0.1, 0);
+    g.add(cap);
+  }
+  const bar = box(halfW*2 + 0.4, 0.9, 0.9, col);
+  bar.position.set(0, postH + 0.1, 0); g.add(bar);
+  if (checkered){
+    for (let i=0;i<8;i++){
+      const t = box((ROAD_HALF*2 - 1.6)/8, 0.55, 0.95, i%2 ? 0xffffff : 0x1d1d22);
+      t.position.set(-(ROAD_HALF*2 - 1.6)/2 + (ROAD_HALF*2 - 1.6)/8*(i+0.5), 6.55, 0);
+      g.add(t);
+    }
+  } else {
+    const band = box(halfW*2 - 0.6, 0.5, 0.95, 0xffd166);
+    band.position.set(0, postH - 0.85, 0); g.add(band);
+  }
+  g.position.copy(p);
+  g.rotation.y = yaw;
+  worldGroup.add(g);
+  return g;
 }
 function buildGround(){
   const g = new THREE.PlaneGeometry(1400, 2600, 1, 1);
@@ -310,12 +348,18 @@ function buildObstacles(seed){
   obstacles = []; coinList = [];
   const r = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(seed+77);
   const kinds = ['can','block','bucket','pinecone','hose'];
-  let s = 120;
-  while (s < LEVEL_LEN - 40){
-    const n = r()<0.35 ? 2 : 1;
+  let s = 110;
+  let pattern = 0;
+  while (s < LEVEL_LEN - 60){
+    pattern = (pattern + 1) % 4;
+    const n = pattern === 0 ? 1 : (pattern === 1 ? 2 : 1);
     for (let i=0;i<n;i++){
       const k = kinds[(r()*kinds.length)|0];
-      const lane = n===1 ? (r()-0.5)*2*(ROAD_HALF-2.2) : (i===0 ? -(ROAD_HALF*0.5) : ROAD_HALF*0.5);
+      let lane;
+      if (pattern === 0) lane = (r()-0.5)*2*(ROAD_HALF-2.2);
+      else if (pattern === 1) lane = i===0 ? -(ROAD_HALF*0.5) : ROAD_HALF*0.5;
+      else if (pattern === 2) lane = 0;
+      else lane = (r()<0.5 ? -1 : 1) * (ROAD_HALF-2.4);
       const o = {k, s: s + i*7, u: lane, w: 2.2, l: 2.2, m: null};
       if (k==='can'){ o.w=1.7; o.l=1.7; }
       if (k==='block'){ o.w=2.4; o.l=1.7; }
@@ -435,7 +479,7 @@ const G = {
   mode: 'start',      // start | aim | run | crash | over
   s: 6, u: 0, v: 0,
   coins: 0, crashT: 0, best: 0,
-  stickX: 0, power: 0
+  stickX: 0, power: 0, uVel: 0, boostReady: true, boostT: 0
 };
 const DECAY_K = 0.018, DECAY_C = 0.06;
 const STEER_MAX = 7.2;
@@ -464,7 +508,7 @@ function newLevel(){
   buildGrass();
   buildProps();
   buildObstacles(seed);
-  G.s = 6; G.u = 0; G.v = 0; G.coins = 0; G.crashT = 0; G.power = 0; G.stickX = 0;
+  G.s = 6; G.u = 0; G.v = 0; G.coins = 0; G.crashT = 0; G.power = 0; G.stickX = 0; G.uVel = 0; G.boostReady = true; G.boostT = 0; el('boostBtn').disabled = false;
   placeCar();
   updateCamera(1, true);
 }
@@ -590,17 +634,24 @@ function updateCamera(dt, snap){
   }
   camera.position.copy(camPos);
   camera.lookAt(camLook);
+  const baseFov = (window.innerWidth / window.innerHeight) < 0.62 ? 74 : 64;
+  const wantFov = baseFov + Math.min(9, Math.max(0, G.v) * 0.28) + (G.boostT > 0 ? 6 : 0);
+  camera.fov += (wantFov - camera.fov) * Math.min(1, 5 * dt);
+  camera.updateProjectionMatrix();
 }
 function update(dt){
   if (G.mode === 'run'){
     G.v -= (DECAY_K * G.v + DECAY_C) * dt;
     if (G.v < 0) G.v = 0;
     G.s += G.v * dt;
-    const speedFactor = Math.min(1, 0.35 + G.v / 14);
-    G.u += G.stickX * STEER_MAX * speedFactor * dt;
-    G.u = Math.max(-(ROAD_HALF - 1.1), Math.min(ROAD_HALF - 1.1, G.u));
+    const speedFactor = Math.min(1, 0.32 + G.v / 15);
+    const target = G.stickX * STEER_MAX * speedFactor;
+    G.uVel += (target - G.uVel) * Math.min(1, 7.5 * dt);
+    G.u += G.uVel * dt;
+    if (G.u > ROAD_HALF - 1.1){ G.u = ROAD_HALF - 1.1; G.uVel *= 0.3; }
+    if (G.u < -(ROAD_HALF - 1.1)){ G.u = -(ROAD_HALF - 1.1); G.uVel *= 0.3; }
     placeCar();
-    car.rotation.z = -G.stickX * 0.07;
+    car.rotation.z = -Math.max(-1, Math.min(1, G.uVel / STEER_MAX)) * 0.13;
     for (const w of wheels) w.rotation.x += G.v * dt / 0.52;
     if (driverHead) driverHead.rotation.y = G.stickX * 0.5;
     // coins
@@ -629,6 +680,7 @@ function update(dt){
     car.position.y = -Math.min(0.9, G.crashT * 1.4);
     if (G.crashT > 0.85) endRun('crash');
   }
+  if (G.boostT > 0) G.boostT -= dt;
   // coin spin
   const t = performance.now() * 0.003;
   for (const c of coinList){ if (!c.got && c.m) c.m.rotation.y = t; }
@@ -646,6 +698,13 @@ function resize(){
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 
+el('boostBtn').addEventListener('click', () => {
+  if (G.mode !== 'run' || !G.boostReady) return;
+  G.boostReady = false; G.boostT = 0.5;
+  G.v += 9.5;
+  el('boostBtn').disabled = true;
+  showHint('بوست! 🚀', 1200);
+});
 el('playBtn').addEventListener('click', startRun);
 el('againBtn').addEventListener('click', startRun);
 
