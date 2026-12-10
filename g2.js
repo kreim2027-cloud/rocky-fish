@@ -1006,7 +1006,7 @@ function buildW1Obstacles(seed){
     w1.spoons.push({ s, g, warn, phase: r() * 6.28, amp: 0.95, spd: 1.15, u: 0 });
   }
 
-  const N = 9, first = 560, last = LEVEL_LEN - 40;   // clear runway through the room and the drop
+  const N = 9, first = 700, last = LEVEL_LEN - 40;   // clear runway through the room, the drop and the run-out
   for (let i = 0; i < N; i++){
     const s = first + (last - first) * (i / (N - 1)) + (r() - 0.5) * 20;
     const kind = i % 4;
@@ -1080,7 +1080,7 @@ let carBlob = null;
 const CAR_SHAPE = {
   // wingH / wingW / bar / duck / spare are the rear-view signature: the chase camera
   // only ever shows the back of the car, so that is where the five have to differ.
-  racerx: { len:1.00, wid:1.00, ride:1.00, wr:1.00, roof:'coupe', wing:1.00, wingW:0.86, wingH:0.22, bar:'wide',  open:false },
+  racerx: { len:1.00, wid:1.00, ride:1.00, wr:1.00, roof:'coupe', wing:1.00, wingW:0.94, wingH:0.46, bar:'wide',  open:false },
   bolt:   { len:0.93, wid:1.04, ride:0.93, wr:1.16, roof:'fast',  wing:1.30, wingW:1.00, wingH:0.54, bar:'thin',  open:false },
   dune:   { len:0.99, wid:1.10, ride:1.16, wr:1.34, roof:'none',  wing:0.60, wingW:0.66, wingH:0.10, bar:'none', spare:true, open:true  },
   gecko:  { len:1.10, wid:1.02, ride:0.90, wr:1.00, roof:'long',  wing:0.82, wingW:0.96, wingH:0.05, bar:'none', duck:true,  open:false },
@@ -1145,9 +1145,9 @@ function buildCarV2(key, bodyCol, accCol){
   const paintParts = [], accParts = [];
   const add = (m) => { m.castShadow = true; car.add(m); return m; };
 
-  const hp   = 0.24 * P.ride;   // bottom of the bodywork
-  const deck = 0.82 * P.ride;   // belt line
-  const top  = 1.24 * P.ride;   // roof
+  const hp   = 0.20 * P.ride;   // bottom of the bodywork
+  const deck = 0.78 * P.ride;   // belt line
+  const top  = 1.16 * P.ride;   // roof
 
   /* ---- lower body: one extruded side profile, tapered for a shoulder ---- */
   const prof = [
@@ -1157,7 +1157,7 @@ function buildCarV2(key, bodyCol, accCol){
     [-L*0.510, hp+0.18], [-L*0.471, hp+0.02], [ L*0.420, hp-0.02]
   ];
   const bodyMesh = extrudeProfile(prof, W, paint);
-  taperGeo(bodyMesh.geometry, hp, deck + 0.02, 0.17);
+  taperGeo(bodyMesh.geometry, hp, deck + 0.02, 0.28);
   add(bodyMesh); paintParts.push(bodyMesh);
 
   /* ---- cabin: a narrower glass house with painted pillars and roof ---- */
@@ -1168,14 +1168,14 @@ function buildCarV2(key, bodyCol, accCol){
       [ zF, deck - 0.02 ], [ zF - L*0.15, top - 0.04 ],
       [ zR, top ], [ zR - L*0.10, deck - 0.02 ]
     ];
-    const cab = extrudeProfile(cabPts, W * 0.80, glass, 0.02);
+    const cab = extrudeProfile(cabPts, W * 0.72, glass, 0.02);
     taperGeo(cab.geometry, deck, top, 0.13);
     add(cab);
     const roofPts = [
       [ cabPts[1][0] + 0.01, cabPts[1][1] - 0.03 ], [ cabPts[2][0] - 0.01, cabPts[2][1] - 0.02 ],
       [ cabPts[2][0] - 0.01, cabPts[2][1] + 0.035 ], [ cabPts[1][0] + 0.01, cabPts[1][1] + 0.035 ]
     ];
-    const roof = extrudeProfile(roofPts, W * 0.84, paint, 0.02);
+    const roof = extrudeProfile(roofPts, W * 0.76, paint, 0.02);
     taperGeo(roof.geometry, deck, top, 0.13);
     add(roof); paintParts.push(roof);
     /* A and C pillars, so the glass reads as a windscreen rather than a dark band */
@@ -1279,7 +1279,7 @@ function buildCarV2(key, bodyCol, accCol){
     slat.position.set(0, deck - 0.10, -L * (0.30 + i * 0.055));
     add(slat);
   }
-  rider.scale.setScalar(1.22);
+  rider.scale.setScalar(1.42);
   rider.position.set(0, 0, -L * 0.01);
   rider.traverse(o => { if (o.isMesh) o.castShadow = true; });
   car.add(rider);
@@ -1288,10 +1288,12 @@ function buildCarV2(key, bodyCol, accCol){
   car.userData.riderHome = { x: 0, y: 0, z: -L * 0.01 };
 
   /* ---- wheels: tire + hub + five spokes + brake disc, grouped so they spin ---- */
-  const wz = L * 0.30, wx = W * 0.50 - 0.09;
+  const wz = L * 0.30, wx = W * 0.52 - 0.02;
   for (const pair of [[-wx, wz], [wx, wz], [-wx, -wz], [wx, -wz]]){
+    const rear = pair[1] < 0;
     const g = new THREE.Group();
     g.position.set(pair[0], WR, pair[1]);
+    g.scale.setScalar(rear ? 1.10 : 0.96);
     const t = new THREE.Mesh(new THREE.CylinderGeometry(WR, WR, WR * 0.72, 22), tireM);
     t.rotation.z = Math.PI / 2; t.castShadow = true; g.add(t);
     const h = new THREE.Mesh(new THREE.CylinderGeometry(WR * 0.58, WR * 0.58, WR * 0.74, 20), hubM);
@@ -1344,16 +1346,51 @@ function buildCarV2(key, bodyCol, accCol){
 
   /* ---- rear end: wing, diffuser, exhausts ---- */
   const wingH = (P.wingH === undefined ? 0.22 : P.wingH);
-  const ww = W * (P.wingW === undefined ? 0.86 : P.wingW);
-  const wy = deck + wingH, wzz = -L * 0.40;
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(ww, 0.05, L * 0.135), paint);
-  wing.position.set(0, wy, wzz); wing.rotation.x = -0.12; add(wing); paintParts.push(wing);
+  const ww = W * (P.wingW === undefined ? 0.86 : P.wingW) * 0.80;
+  const wy = deck + wingH + 0.22, wzz = -L * 0.46;
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(ww, 0.045, L * 0.115), paint);
+  wing.position.set(0, wy, wzz); wing.rotation.x = -0.14; add(wing); paintParts.push(wing);
   for (const sx of [-1, 1]){
-    const sp = new THREE.Mesh(new THREE.BoxGeometry(0.05, Math.max(0.07, wy - deck + 0.10), 0.07), paint);
-    sp.position.set(sx * ww * 0.28, (wy + deck) / 2, wzz + 0.02); add(sp); paintParts.push(sp);
+    const ep2 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.17, L * 0.16), dark);
+    ep2.position.set(sx * ww * 0.50, wy + 0.02, wzz); ep2.rotation.x = -0.14; add(ep2);
+    const sp = new THREE.Mesh(new THREE.BoxGeometry(0.045, Math.max(0.10, wy - deck - 0.02), 0.06), dark);
+    sp.position.set(sx * ww * 0.30, (wy + deck) / 2 - 0.02, wzz + 0.02); add(sp); paintParts.push(sp);
     const ep = new THREE.Mesh(new THREE.BoxGeometry(0.028, Math.max(0.11, wingH * 1.1), L * 0.13), accent);
     ep.position.set(sx * ww * 0.50, wy + 0.01, wzz); add(ep); accParts.push(ep);
   }
+  // diffuser fins and twin exhausts under the rear
+  for (let i = -1; i <= 1; i++){
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.16, L * 0.16), dark);
+    fin.position.set(i * W * 0.26, hp - 0.02, -L * 0.46);
+    fin.rotation.x = 0.18; add(fin);
+  }
+  for (const sx of [-1, 1]){
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.16, 10), chrome);
+    pipe.rotation.x = Math.PI / 2;
+    pipe.position.set(sx * W * 0.22, hp + 0.10, -L * 0.50);
+    add(pipe);
+    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.03, 10), dark);
+    tip.rotation.x = Math.PI / 2;
+    tip.position.set(sx * W * 0.22, hp + 0.10, -L * 0.545);
+    add(tip);
+  }
+
+  // rear face: a recessed dark panel with the lights set into it
+  {
+    const inset = new THREE.Mesh(new THREE.BoxGeometry(W * 0.72, 0.26, 0.05), dark);
+    inset.position.set(0, hp + 0.34, -L * 0.545);
+    add(inset);
+    const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 12), chrome);
+    badge.rotation.x = Math.PI / 2;
+    badge.position.set(0, hp + 0.15, -L * 0.556);
+    add(badge);
+    // rear glass sloping into the deck
+    const rglass = new THREE.Mesh(new THREE.BoxGeometry(W * 0.58, 0.02, L * 0.30), glass);
+    rglass.position.set(0, deck + 0.26, -L * 0.27);
+    rglass.rotation.x = -0.50;
+    add(rglass);
+  }
+
   /* rear light signature: a wide bar, a thin bar, or neon on the black car */
   if (P.bar === 'wide'){
     const bar = new THREE.Mesh(new THREE.BoxGeometry(W * 0.74, 0.055, 0.05), tailM);
