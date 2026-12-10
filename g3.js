@@ -782,14 +782,14 @@ function applyLevel(i, seed){
 }
 function placeCar(){
   const p = worldAt(G.s, G.u, new THREE.Vector3());
-  car.position.set(p.x, G.y, p.z);
+  car.position.set(p.x, G.y + p.y, p.z);
   if (typeof carBlob !== 'undefined' && carBlob){
-    carBlob.position.set(p.x, 0.085, p.z);
+    carBlob.position.set(p.x, p.y + 0.085, p.z);
     carBlob.scale.setScalar(1 + G.y * 0.05);
   }
   const {tg} = pathAt(G.s);
   car.rotation.set(0, Math.atan2(tg.x, tg.z), 0);
-  shadow.position.set(p.x, 0.07, p.z);
+  shadow.position.set(p.x, p.y + 0.07, p.z);
   shadow.material.opacity = Math.max(0.04, 0.25 - G.y * 0.03);
   shadow.scale.setScalar(Math.max(0.55, 1 - G.y * 0.05));
 }
@@ -988,8 +988,8 @@ const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 function updateCamera(dt, snap){
   const {tg} = pathAt(G.s + 2);
   const cp = worldAt(G.s, G.u*0.55, new THREE.Vector3());
-  const want = new THREE.Vector3(cp.x - tg.x*8.8, 4.3 + G.y*0.55, cp.z - tg.z*8.8);
-  const look = new THREE.Vector3(cp.x + tg.x*12.5, 2.0 + G.y*0.6, cp.z + tg.z*12.5);
+  const want = new THREE.Vector3(cp.x - tg.x*8.8, 4.3 + G.y + dipAt(G.s), cp.z - tg.z*8.8);
+  const look = new THREE.Vector3(cp.x + tg.x*12.5, 2.0 + G.y + dipAt(G.s), cp.z + tg.z*12.5);
   if (snap){ camPos.copy(want); camLook.copy(look); }
   else {
     camPos.lerp(want, 1 - Math.pow(0.0009, dt));
@@ -1096,6 +1096,8 @@ function update(dt){
       if (!G.offHint){ G.offHint = true; showHint(t('offroad'), 1700); }
     } else if (G.offHint){ G.offHint = false; G.grace = 0; }
     G.v -= decel * dt;
+    const sl = dipSlope(G.s);
+    if (sl < -0.04 && !offroad) G.v += Math.min(9, -sl * 34) * dt;
     if (G.v < 0) G.v = 0;
     G.s += G.v * dt;
     const speedFactor = Math.min(1, 0.34 + G.v / 18);
