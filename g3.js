@@ -1133,7 +1133,8 @@ function update(dt){
       car.rotation.z = -Math.max(-1, Math.min(1, G.uVel / carSteer())) * 0.13;
       if (G.air) car.rotation.x = -Math.max(-0.5, Math.min(0.5, G.vy * 0.035));
       else car.rotation.x *= 0.85;
-      for (const w of wheels) w.rotation.x += wheelSpinDir * G.v * dt / wheelR;
+      if (car.userData.spinFn) car.userData.spinFn(G.v * dt / wheelR);
+      else for (const w of wheels) w.rotation.x += wheelSpinDir * G.v * dt / wheelR;
       const rd = car.userData.rider;
       if (rd && rd.parent === car){
         const lean = Math.max(-1, Math.min(1, G.stickX || 0));
