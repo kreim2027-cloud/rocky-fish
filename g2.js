@@ -1032,11 +1032,13 @@ let carBlob = null;
 
 /* each garage car gets its own proportions so the five read as five different cars */
 const CAR_SHAPE = {
-  racerx: { len:1.00, wid:1.00, ride:1.00, wr:1.00, roof:'coupe', wing:1.00, open:false },
-  bolt:   { len:0.93, wid:1.03, ride:0.98, wr:1.08, roof:'fast',  wing:1.30, open:false },
-  dune:   { len:0.99, wid:1.10, ride:1.10, wr:1.26, roof:'none',  wing:0.60, open:true  },
-  gecko:  { len:1.07, wid:1.00, ride:0.94, wr:1.02, roof:'long',  wing:0.82, open:false },
-  night:  { len:1.04, wid:1.03, ride:0.92, wr:1.05, roof:'coupe', wing:1.42, open:false }
+  // wingH / wingW / bar / duck / spare are the rear-view signature: the chase camera
+  // only ever shows the back of the car, so that is where the five have to differ.
+  racerx: { len:1.00, wid:1.00, ride:1.00, wr:1.00, roof:'coupe', wing:1.00, wingW:0.86, wingH:0.22, bar:'wide',  open:false },
+  bolt:   { len:0.93, wid:1.04, ride:0.93, wr:1.16, roof:'fast',  wing:1.30, wingW:1.00, wingH:0.54, bar:'thin',  open:false },
+  dune:   { len:0.99, wid:1.10, ride:1.16, wr:1.34, roof:'none',  wing:0.60, wingW:0.66, wingH:0.10, bar:'none', spare:true, open:true  },
+  gecko:  { len:1.10, wid:1.02, ride:0.90, wr:1.00, roof:'long',  wing:0.82, wingW:0.96, wingH:0.05, bar:'none', duck:true,  open:false },
+  night:  { len:1.04, wid:1.03, ride:0.95, wr:1.06, roof:'coupe', wing:1.42, wingW:0.94, wingH:0.34, bar:'neon',  open:false }
 };
 
 /* extrude a side profile (points are [z, y]) across the car's width */
@@ -1265,18 +1267,44 @@ function buildCarV2(key, bodyCol, accCol){
     const hl = new THREE.Mesh(new THREE.BoxGeometry(W * 0.21, 0.11, 0.05), headM);
     hl.position.set(sx * W * 0.28, hp + 0.40, L * 0.487); add(hl);
     const tl = new THREE.Mesh(new THREE.BoxGeometry(W * 0.21, 0.075, 0.045), tailM);
-    tl.position.set(sx * W * 0.28, hp + 0.40, -L * 0.487); add(tl);
+    tl.position.set(sx * W * 0.28, hp + 0.40, -L * 0.515); add(tl);
   }
 
   /* ---- rear end: wing, diffuser, exhausts ---- */
-  const ww = W * 0.88 * P.wing, wy = deck + 0.22 * P.wing, wzz = -L * 0.40;
+  const wingH = (P.wingH === undefined ? 0.22 : P.wingH);
+  const ww = W * (P.wingW === undefined ? 0.86 : P.wingW);
+  const wy = deck + wingH, wzz = -L * 0.40;
   const wing = new THREE.Mesh(new THREE.BoxGeometry(ww, 0.05, L * 0.135), paint);
   wing.position.set(0, wy, wzz); wing.rotation.x = -0.12; add(wing); paintParts.push(wing);
   for (const sx of [-1, 1]){
-    const sp = new THREE.Mesh(new THREE.BoxGeometry(0.045, wy - deck + 0.10, 0.07), paint);
+    const sp = new THREE.Mesh(new THREE.BoxGeometry(0.05, Math.max(0.07, wy - deck + 0.10), 0.07), paint);
     sp.position.set(sx * ww * 0.28, (wy + deck) / 2, wzz + 0.02); add(sp); paintParts.push(sp);
-    const ep = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.10, L * 0.13), accent);
+    const ep = new THREE.Mesh(new THREE.BoxGeometry(0.028, Math.max(0.11, wingH * 1.1), L * 0.13), accent);
     ep.position.set(sx * ww * 0.50, wy + 0.01, wzz); add(ep); accParts.push(ep);
+  }
+  /* rear light signature: a wide bar, a thin bar, or neon on the black car */
+  if (P.bar === 'wide'){
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(W * 0.74, 0.055, 0.05), tailM);
+    bar.position.set(0, hp + 0.44, -L * 0.518); add(bar);
+  } else if (P.bar === 'thin'){
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(W * 0.50, 0.03, 0.05), tailM);
+    bar.position.set(0, hp + 0.30, -L * 0.518); add(bar);
+  } else if (P.bar === 'neon'){
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(W * 0.88, 0.05, 0.05),
+      new THREE.MeshStandardMaterial({ color: 0x8a5cff, emissive: 0x9d6bff, emissiveIntensity: 1.5, roughness: 0.3 }));
+    bar.position.set(0, hp + 0.42, -L * 0.518); add(bar);
+  }
+  /* ducktail flush with the deck instead of a wing */
+  if (P.duck){
+    const dk = new THREE.Mesh(new THREE.BoxGeometry(W * 0.94, 0.10, L * 0.17), paint);
+    dk.position.set(0, deck + 0.05, -L * 0.40); dk.rotation.x = -0.24; add(dk); paintParts.push(dk);
+  }
+  /* buggy: spare wheel bolted to the tail */
+  if (P.spare){
+    const sw = new THREE.Mesh(new THREE.CylinderGeometry(WR * 0.95, WR * 0.95, WR * 0.34, 16), tireM);
+    sw.rotation.x = Math.PI / 2; sw.position.set(0, deck + 0.04, -L * 0.50); add(sw);
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(WR * 0.44, WR * 0.44, WR * 0.36, 10), hubM);
+    sh.rotation.x = Math.PI / 2; sh.position.set(0, deck + 0.04, -L * 0.50); add(sh);
   }
   const diff = new THREE.Mesh(new THREE.BoxGeometry(W * 0.84, 0.12, 0.10), dark);
   diff.position.set(0, hp + 0.01, -L * 0.482); add(diff);
