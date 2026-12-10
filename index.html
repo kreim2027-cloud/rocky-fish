@@ -193,13 +193,66 @@ html[dir="ltr"] #topRight{align-items:flex-start}
 
   <div id="loader">ROCKY FISH…</div>
 </div>
+<script>
+window.__bootError=function(title,detail){
+  var l=document.getElementById('loader'); if(!l) return;
+  window.__err=title;
+  l.classList.remove('hidden');
+  l.style.display='flex';
+  l.innerHTML='';
+  var box=document.createElement('div');
+  box.style.cssText='max-width:86%;text-align:center;font:600 13px/1.6 system-ui,sans-serif;color:#fff;letter-spacing:0';
+  var t=document.createElement('div');
+  t.textContent=title;
+  t.style.cssText='font-size:15px;margin-bottom:8px;letter-spacing:0';
+  var d=document.createElement('div');
+  d.textContent=detail||'';
+  d.style.cssText='font:500 11px/1.5 system-ui,sans-serif;opacity:.72;word-break:break-word;letter-spacing:0';
+  var b=document.createElement('button');
+  b.type='button';
+  b.textContent='إعادة المحاولة / Retry';
+  b.style.cssText='margin-top:16px;padding:10px 20px;border-radius:999px;border:0;cursor:pointer;background:#ffcf6b;color:#2a1a06;font:700 14px system-ui,sans-serif';
+  b.onclick=function(){ location.reload(); };
+  box.appendChild(t); box.appendChild(d); box.appendChild(b); l.appendChild(box);
+};
+setTimeout(function(){
+  var l=document.getElementById('loader');
+  if(l && !l.classList.contains('hidden') && !window.__err){
+    window.__bootError('three.js did not load (./three.module.min.js)', 'The game needs that one file. Slow or blocked download.');
+  }
+},15000);
+</script>
 <script src="./assets.js?v=1"></script>
 <script type="module">
-import * as THREE from './three.module.min.js';
 const V = "1796939000";
+let THREE;
+try {
+  THREE = await import('./three.module.min.js');
+} catch (e) {
+  window.__bootError('three.js failed to load (./three.module.min.js)', String((e && e.message) || e));
+  throw e;
+}
+if (!THREE || !THREE.WebGLRenderer) {
+  window.__bootError('three.js loaded but is not usable', './three.module.min.js returned something unexpected.');
+  throw new Error('bad three.js payload');
+}
 const parts = ["g4.js","g1.js","carmodel.js","g2.js","g3.js"];
-const src = (await Promise.all(parts.map(p => fetch("./" + p + "?v=" + V).then(r => r.text())))).join("\n");
-new Function("THREE", 'return (async()=>{"use strict";\n' + src + '\n})();')(THREE);
+let src;
+try {
+  src = (await Promise.all(parts.map(p => fetch("./" + p + "?v=" + V).then(r => {
+    if (!r.ok) throw new Error(p + " HTTP " + r.status);
+    return r.text();
+  })))).join("\n");
+} catch (e) {
+  window.__bootError('A game file did not load', String((e && e.message) || e));
+  throw e;
+}
+try {
+  await new Function("THREE", 'return (async()=>{"use strict";\n' + src + '\n})();')(THREE);
+} catch (e) {
+  window.__bootError('The game failed to start', String((e && e.message) || e));
+  throw e;
+}
 </script>
 </body>
 </html>
