@@ -128,7 +128,7 @@ function buildPath(seed){
   let x = 0, z = 0;
   for (let i=0;i<n;i++){
     const s = i*STEP;
-    const ang = Math.sin(s*a1+p1)*0.92 + Math.sin(s*a2+p2)*0.58;
+    const ang = Math.sin(s*a1+p1)*1.18 + Math.sin(s*a2+p2)*0.74;
     x += Math.sin(ang)*STEP; z -= Math.cos(ang)*STEP;
     pts.push(new THREE.Vector3(x, 0, z));
   }
@@ -810,6 +810,45 @@ function buildGate(sAt, col, checkered, tall){
   worldGroup.add(g);
   return g;
 }
+function buildSectionProps(){
+  // each authored section gets its own roadside scenery so the change reads in a still frame
+  const styleFor = i => {
+    switch (i){
+      case 1: return { h: [3.2, 6.4], w: [1.1, 2.0], gap: 10, side: 2.4, jitter: 3.2, top: true };
+      case 2: return { h: [2.2, 4.6], w: [1.4, 2.6], gap: 12, side: 2.8, jitter: 3.6, top: false };
+      case 3: return { h: [2.6, 5.2], w: [0.8, 1.4], gap: 7,  side: 2.2, jitter: 4.4, top: true };
+      default: return { h: [4.0, 7.5], w: [1.2, 2.2], gap: 9, side: 2.6, jitter: 3.0, top: true };
+    }
+  };
+  for (let i = 1; i < SECTION_PLAN.length; i++){
+    const sec = SECTION_PLAN[i], st = styleFor(i);
+    const s0 = sec.at * LEVEL_LEN;
+    const s1 = (i + 1 < SECTION_PLAN.length ? SECTION_PLAN[i+1].at : 0.98) * LEVEL_LEN;
+    const base = new THREE.Color(sec.accent);
+    for (let s = s0 + 8; s < s1 - 8; s += st.gap){
+      for (const side of [-1, 1]){
+        if (rnd() < 0.25) continue;
+        const h = st.h[0] + rnd()*(st.h[1]-st.h[0]);
+        const w = st.w[0] + rnd()*(st.w[1]-st.w[0]);
+        const c = base.clone().multiplyScalar(0.55 + rnd()*0.5);
+        const m = box(w, h, w, c.getHex());
+        const u = side * (roadHalfAt(s) + st.side + rnd()*st.jitter);
+        worldAt(s, u, m.position);
+        m.position.y = h/2;
+        m.rotation.y = rnd()*Math.PI;
+        m.castShadow = true;
+        worldGroup.add(m);
+        if (st.top){
+          const cap = box(w*1.25, 0.28, w*1.25, new THREE.Color(sec.accent).multiplyScalar(0.95).getHex());
+          cap.position.set(m.position.x, h + 0.14, m.position.z);
+          cap.rotation.y = m.rotation.y;
+          worldGroup.add(cap);
+        }
+      }
+    }
+  }
+}
+
 function buildGround(){
   if (theme.interior){ buildDeskTop(); return; }
   const g = new THREE.PlaneGeometry(1400, 2600, 1, 1);
@@ -1057,6 +1096,7 @@ function buildLevelWorld(i, seed){
   buildRoadLines();
   buildGround();
   buildGrass();
+  buildSectionProps();
   if (theme.interior){
     buildInterior(levelSeed);
   } else {
@@ -1151,4 +1191,4 @@ function buildLampLights(){
     scene.add(L);
     lampLights.push(L);
   }
-                                                                     }
+      }
