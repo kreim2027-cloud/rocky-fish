@@ -37,12 +37,26 @@ function initBuses(ctx){
   for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
 }
 function audioInit(){
-  if (AC){ if (AC.state === 'suspended') AC.resume(); return; }
+  if (AC){ if (AC.state !== 'running') AC.resume(); if (!mus) musicStart(); return; }
   const C = window.AudioContext || window.webkitAudioContext;
   if (!C) return;
   try { initBuses(new C()); } catch(e){ AC = null; return; }
+  // iOS only lets a page make sound after a real touch, and only if a source is
+  // started inside that touch: push one silent sample through to unlock it.
+  try {
+    const b = AC.createBuffer(1, 1, AC.sampleRate), src = AC.createBufferSource();
+    src.buffer = b; src.connect(AC.destination); src.start(0);
+  } catch(e){}
+  if (AC.state !== 'running') AC.resume();
   musicStart();
+  AC.onstatechange = () => { if (AC && AC.state === 'running' && !mus) musicStart(); };
 }
+// coming back to the tab or the app: a suspended context stays silent until resumed
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !AC) return;
+  if (AC.state !== 'running') AC.resume();
+  if (!mus) musicStart();
+});
 function setMute(m){
   muted = !!m;
   if (master) master.gain.setTargetAtTime(muted ? 0 : 0.82, AC.currentTime, 0.05);
@@ -197,8 +211,8 @@ function musicStart(){
   if (!AC || mus) return;
   mus = { on: true };
   mStep = 0; mNext = AC.currentTime + 0.12;
-  mTimer = setInterval(musicPump, 25);
-  musicBus.gain.setTargetAtTime(0.5, AC.currentTime, 0.9);
+  mTimer = setInterval(musicPump, 90);
+  musicBus.gain.setTargetAtTime(0.68, AC.currentTime, 0.9);
 }
 function musicStop(){
   if (mTimer) clearInterval(mTimer);
@@ -217,10 +231,16 @@ function setIntensity(v, when){
 }
 function musicPump(){
   if (!AC || !mus) return;
-  const horizon = AC.currentTime + 0.15;
+  const now = AC.currentTime;
+  // if the timer was starved (heavy frame, background tab, phone under load) the
+  // next step can fall behind the clock: replaying it there would fire a note whose
+  // envelope is already over, which is silence. Resync instead, and never schedule
+  // a note in the past.
+  if (mNext < now - 0.55) mNext = now + 0.02;
+  const horizon = now + 0.6;
   let guard = 0;
   while (mNext < horizon && guard++ < 64){
-    musicStep(mStep, mNext);
+    musicStep(mStep, Math.max(mNext, now + 0.008));
     mNext += M16;
     mStep = (mStep + 1) % 64;
   }
@@ -457,6 +477,18 @@ function sndBoost(){
   s.connect(bp); bp.connect(g2); g2.connect(sfxBus);
   noiseHit(t + 0.4, 0.16, 0.24, 260, 0.8, 'lowpass');
   duckMusic(0.45, 0.3);
+}
+function sndOof(){
+  if (!AC) return;
+  const t = aNow();
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(260, t);
+  o.frequency.exponentialRampToValueAtTime(120, t + 0.22);
+  const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 1.6;
+  env(g, t, 0.16, 0.01, 0.2);
+  o.connect(bp); bp.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 0.26);
+  noiseHit(t, 0.14, 0.1, 640, 1.1);
 }
 function sndUi(){ tone(780, 0.04, 'square', 0.1); }
 function sndBuy(){
@@ -749,6 +781,7 @@ function applyLevel(i, seed){
   el('jumpBtn').disabled = false;
   el('energyFill').style.width = '100%';
   el('boostBtn').disabled = false;
+  resetRider();
   placeCar();
   updateCamera(1, true);
   el('lvlEmoji').textContent = theme.emoji;
@@ -968,8 +1001,8 @@ const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 function updateCamera(dt, snap){
   const {tg} = pathAt(G.s + 2);
   const cp = worldAt(G.s, G.u*0.55, new THREE.Vector3());
-  const want = new THREE.Vector3(cp.x - tg.x*10.6, 5.6 + G.y*0.55, cp.z - tg.z*10.6);
-  const look = new THREE.Vector3(cp.x + tg.x*13, 2.4 + G.y*0.6, cp.z + tg.z*13);
+  const want = new THREE.Vector3(cp.x - tg.x*8.8, 4.3 + G.y*0.55, cp.z - tg.z*8.8);
+  const look = new THREE.Vector3(cp.x + tg.x*12.5, 2.0 + G.y*0.6, cp.z + tg.z*12.5);
   if (snap){ camPos.copy(want); camLook.copy(look); }
   else {
     camPos.lerp(want, 1 - Math.pow(0.0009, dt));
@@ -1000,12 +1033,53 @@ function updateCamera(dt, snap){
 }
 
 /* ---------- run logic ---------- */
+let riderFall = null;
+function riderOff(){
+  const rd = car.userData.rider;
+  if (!rd || riderFall || rd.parent !== car) return;
+  const wp = new THREE.Vector3(), wq = new THREE.Quaternion();
+  rd.getWorldPosition(wp); rd.getWorldQuaternion(wq);
+  car.remove(rd); scene.add(rd);
+  rd.position.copy(wp); rd.quaternion.copy(wq);
+  const fwd = Math.max(5, Math.max(0, G.v) * 0.5);
+  riderFall = {
+    v: new THREE.Vector3(Math.sin(car.rotation.y) * fwd + (Math.random() - 0.5) * 2, 5.4, Math.cos(car.rotation.y) * fwd),
+    spin: new THREE.Vector3((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 12)
+  };
+  if (typeof sndOof === 'function') sndOof();
+}
+function resetRider(){
+  const rd = car.userData.rider;
+  if (!rd) return;
+  if (riderFall){ scene.remove(rd); car.add(rd); }
+  riderFall = null;
+  const home = car.userData.riderHome || { x: 0, y: 0, z: 0 };
+  rd.position.set(home.x, home.y, home.z);
+  rd.rotation.set(0, 0, 0);
+}
+function updateRider(dt){
+  if (!riderFall) return;
+  const rd = car.userData.rider;
+  if (!rd) return;
+  riderFall.v.y -= 24 * dt;
+  rd.position.addScaledVector(riderFall.v, dt);
+  rd.rotation.x += riderFall.spin.x * dt;
+  rd.rotation.y += riderFall.spin.y * dt;
+  rd.rotation.z += riderFall.spin.z * dt;
+  if (rd.position.y < 0.16){
+    rd.position.y = 0.16;
+    riderFall.v.y = Math.abs(riderFall.v.y) * 0.26;
+    riderFall.v.x *= 0.55; riderFall.v.z *= 0.55;
+    riderFall.spin.multiplyScalar(0.45);
+  }
+}
 function crash(kind){
   if (G.mode !== 'run') return;
   G.mode = 'crash'; G.crashT = 0; G.crashKind = kind || 'hit';
   G.shake = 1.2;
   engineStop();
   if ((kind || 'hit') === 'pit') sndPit(); else sndCrash();
+  if ((kind || 'hit') !== 'light') riderOff();
 }
 function land(){
   const hard = G.vy < -15;
@@ -1071,7 +1145,14 @@ function update(dt){
       if (G.air) car.rotation.x = -Math.max(-0.5, Math.min(0.5, G.vy * 0.035));
       else car.rotation.x *= 0.85;
       for (const w of wheels) w.rotation.x += wheelSpinDir * G.v * dt / wheelR;
-      if (driverHead) driverHead.rotation.y = G.stickX * 0.5;
+      const rd = car.userData.rider;
+      if (rd && rd.parent === car){
+        const lean = Math.max(-1, Math.min(1, G.stickX || 0));
+        rd.rotation.z += (-lean * 0.34 - rd.rotation.z) * Math.min(1, dt * 9);
+        rd.rotation.x += ((-Math.max(0, G.v) * 0.0045) - rd.rotation.x) * Math.min(1, dt * 6);
+        rd.rotation.y += (-lean * 0.12 - rd.rotation.y) * Math.min(1, dt * 9);
+        rd.position.y = Math.sin(G.time * 9) * 0.008 * Math.min(1, Math.max(0, G.v) / 18);
+      }
       for (const p of pits){ if (G.s > p.s0 && G.s < p.s1 && G.y < 0.5){ crash('pit'); break; } }
       if (G.grace > 0) G.grace -= dt;
       for (const o of obstacles){
@@ -1137,6 +1218,7 @@ function update(dt){
   }
   if (G.boostT > 0) G.boostT -= dt;
   if (G.mode === 'run') engineUpdate(G.v);
+  updateRider(dt);
   for (let i = 0; i < crowd.length; i++){
     const c = crowd[i];
     c.g.position.y = Math.abs(Math.sin(t * 2.1 + c.phase)) * c.amp;
