@@ -359,7 +359,7 @@ function buildOutdoorGround(){
       g.fillRect(Math.random()*size, Math.random()*size, 3 + Math.random()*5, 3 + Math.random()*5);
     }
   };
-  groundRibbon(OUT_AT - 14, LEVEL_LEN - 2, 70, 0.06, grassDraw, 0xffffff, 0.95);
+  groundRibbon(OUT_AT - 14, LEVEL_LEN - 2, 70, -0.45, grassDraw, 0xffffff, 0.95);
   // pines and rocks, so the open stretch reads as land rather than a plane
   const rr = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(levelSeed + 3319);
   for (let s = OUT_AT - 6; s < LEVEL_LEN - 10; s += 11){
