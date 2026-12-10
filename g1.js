@@ -1191,4 +1191,4 @@ function buildLampLights(){
     scene.add(L);
     lampLights.push(L);
   }
-       }
+}
