@@ -524,7 +524,7 @@ const STR = {
     max: 'ماكس', lang: 'EN',
     m: 'م', meter: 'متر',
     stSpeed: 'سرعة', stAccel: 'تسارع', stGrip: 'تحكم', stBoost: 'اندفاع',
-    carSelected: 'مختارة', carPick: 'اختار',
+    carSelected: 'مختارة', carPick: 'اختار', metres: 'م',
     upSpd: 'السرعة القصوى', upAccel: 'التسارع', upCtl: 'التحكم', upBoost: 'كفاءة الاندفاع',
     efSpd: l => 'سرعة أعلى' + (l ? ' · +' + (l * 5) + '%' : ''),
     efAccel: l => 'ترجع لسرعتك أسرع' + (l ? ' · +' + (l * 6) + '%' : ''),
@@ -550,7 +550,7 @@ const STR = {
     max: 'MAX', lang: 'ع',
     m: 'm', meter: 'm',
     stSpeed: 'Speed', stAccel: 'Accel', stGrip: 'Grip', stBoost: 'Boost',
-    carSelected: 'Selected', carPick: 'Select',
+    carSelected: 'Selected', carPick: 'Select', metres: 'm',
     upSpd: 'Top speed', upAccel: 'Acceleration', upCtl: 'Handling', upBoost: 'Boost efficiency',
     efSpd: l => 'Higher top speed' + (l ? ' · +' + (l * 5) + '%' : ''),
     efAccel: l => 'Back up to speed faster' + (l ? ' · +' + (l * 6) + '%' : ''),
@@ -617,16 +617,16 @@ const CARS = [
   { key: 'racerx', name: 'Racer X', ar: 'راسر إكس', price: 0, body: 0x3aa862, accent: 0x9aa3b0, neon: 0, model: 'c_racer',
     top: 1.00, accel: 1.00, handle: 1.00, boost: 1.00,
     tag: 'متوازن', tagEn: 'Balanced' },
-  { key: 'bolt', name: 'Bolt', ar: 'بولت', price: 900, body: 0xe2622b, accent: 0x8b93a3, neon: 0, model: 'c_drag',
+  { key: 'bolt', name: 'Bolt', ar: 'بولت', price: 900, dist: 800, body: 0xe2622b, accent: 0x8b93a3, neon: 0, model: 'c_drag',
     top: 0.94, accel: 1.16, handle: 1.02, boost: 1.00,
     tag: 'تسارع أعلى · سرعة أقل', tagEn: 'Quick off the mark, lower top end' },
-  { key: 'dune', name: 'Dune Bug', ar: 'دون باج', price: 1200, body: 0x9a7fd0, accent: 0x6f5aa8, neon: 0, model: 'c_suv',
+  { key: 'dune', name: 'Dune Bug', ar: 'دون باج', price: 1200, dist: 1500, body: 0x9a7fd0, accent: 0x6f5aa8, neon: 0, model: 'c_suv',
     top: 1.02, accel: 0.96, handle: 1.16, boost: 1.00,
     tag: 'تماسك أعلى · تسارع أقل', tagEn: 'Grips harder, slower to recover' },
-  { key: 'gecko', name: 'Comet', ar: 'كوميت', price: 1500, body: 0xe85a2a, accent: 0xffb08a, neon: 0, model: 'c_speed',
+  { key: 'gecko', name: 'Comet', ar: 'كوميت', price: 1500, dist: 2200, body: 0xe85a2a, accent: 0xffb08a, neon: 0, model: 'c_speed',
     top: 1.06, accel: 1.04, handle: 0.92, boost: 1.00,
     tag: 'سرعة أعلى · توجيه أبطأ', tagEn: 'Faster, heavier steering' },
-  { key: 'night', name: 'Night Runner', ar: 'نايت رانر', price: 2200, body: 0x24222c, accent: 0x8a5cff, neon: 0x9d6bff, model: 'c_mon',
+  { key: 'night', name: 'Night Runner', ar: 'نايت رانر', price: 2200, dist: 3000, body: 0x24222c, accent: 0x8a5cff, neon: 0x9d6bff, model: 'c_mon',
     top: 0.98, accel: 1.00, handle: 1.00, boost: 1.22,
     tag: 'اندفاع أقوى · سرعة أقل', tagEn: 'Big boost, slightly lower top' }
 ];
@@ -658,6 +658,7 @@ function renderGarage(){
   el('garageCoins').innerHTML = ICON.coin + ' ' + save.coins;
   CARS.forEach(c => {
     const owned = carOwned(c.key), on = save.car === c.key || (!save.car && c.key === 'racerx');
+    const far = !owned && (save.bestAll || 0) < (c.dist || 0);
     const card = document.createElement('div');
     card.className = 'carcard' + (on ? ' on' : '');
     const bars = (label, v) => {
@@ -672,11 +673,12 @@ function renderGarage(){
       '<span class="ef">' + (LANG === 'en' ? c.tagEn : c.tag) + '</span>' +
       bars(t('stSpeed'), c.top) + bars(t('stAccel'), c.accel) + bars(t('stGrip'), c.handle) + bars(t('stBoost'), c.boost) +
       '</span>' +
-      '<button class="buy">' + (on ? t('carSelected') : (owned ? t('carPick') : ICON.coin + ' ' + c.price)) + '</button>';
+      '<button class="buy">' + (on ? t('carSelected') : (owned ? t('carPick') : (far ? (c.dist + ' ' + t('metres')) : ICON.coin + ' ' + c.price))) + '</button>';
     const btn = card.querySelector('.buy');
-    btn.disabled = on || (!owned && save.coins < c.price);
+    btn.disabled = on || far || (!owned && save.coins < c.price);
     btn.addEventListener('click', () => {
       if (on) return;
+      if (far) return;
       if (!owned){
         if (save.coins < c.price) return;
         save.coins -= c.price;
