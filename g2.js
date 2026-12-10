@@ -1069,7 +1069,7 @@ function buildW1Obstacles(seed){
     w1.pencils.push({ s, g, warn, phase: r() * 6.28, u: -hw - 6, hit: false, side: r() < 0.5 ? 1 : -1 });
   }
   function addEraser(s){
-    const u = (r() < 0.5 ? -1 : 1) * (0.9 + r() * (hw - 2.2));
+    const u = (r() < 0.5 ? -1 : 1) * (3.2 + r() * Math.max(0.4, hw - 4.2));   // lands clear of the centre lane
     const g = makeEraserFall();
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
     worldGroup.add(g);
