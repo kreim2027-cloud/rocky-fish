@@ -1218,22 +1218,41 @@ function buildCarV2(key, bodyCol, accCol){
   const seatBack = new THREE.Mesh(new THREE.BoxGeometry(W * 0.34, 0.46, 0.10), dark);
   seatBack.position.set(0, seatY + 0.22, -0.26); seatBack.rotation.x = -0.12;
   seatBack.castShadow = true; car.add(seatBack);
+  // a roll hoop behind him: the silhouette needs structure above the deck
+  const hoop = new THREE.Mesh(new THREE.TorusGeometry(W * 0.30, 0.035, 6, 16, Math.PI), chrome);
+  hoop.position.set(0, seatY + 0.16, -0.30);
+  hoop.castShadow = true; car.add(hoop);
   // hips and thighs
-  box(W * 0.30, 0.17, 0.30, suitD, 0, seatY + 0.09, -0.06);
+  box(W * 0.28, 0.16, 0.30, suitD, 0, seatY + 0.09, -0.05);
   for (const sx of [-1, 1]){
-    box(0.15, 0.14, 0.34, suitM, sx * 0.13, seatY + 0.10, 0.14, 0.10);   // thigh forward
-    box(0.13, 0.30, 0.14, suitD, sx * 0.13, seatY - 0.08, 0.28, -0.18);  // shin down
-    box(0.15, 0.10, 0.24, bootM, sx * 0.13, seatY - 0.22, 0.36);         // boot
+    box(0.14, 0.13, 0.32, suitM, sx * 0.12, seatY + 0.10, 0.13, 0.10);   // thigh forward
+    box(0.12, 0.28, 0.13, suitD, sx * 0.12, seatY - 0.07, 0.27, -0.18);  // shin down
+    box(0.14, 0.09, 0.23, bootM, sx * 0.12, seatY - 0.21, 0.35);         // boot
   }
-  // torso, leaning into the drive
-  const torso = box(W * 0.30, 0.44, 0.26, suitM, 0, seatY + 0.38, 0.01, 0.14);
-  box(W * 0.36, 0.11, 0.25, suitM, 0, seatY + 0.58, 0.03, 0.14);          // shoulders
-  box(W * 0.16, 0.12, 0.06, accent === undefined ? suitD : new THREE.MeshStandardMaterial({ color: accCol, roughness: 0.4 }), 0, seatY + 0.44, 0.15, 0.14); // chest stripe
-  // arms out to the wheel
+  // torso: a tapered barrel with a rounded back, so he reads as a person not a crate
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.150, 0.180, 0.44, 14), suitM);
+  torso.position.set(0, seatY + 0.36, 0.015); torso.rotation.x = 0.17;
+  torso.castShadow = true; rider.add(torso);
+  const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 10), suitM);
+  shoulders.scale.set(1.75, 0.85, 1.05);
+  shoulders.position.set(0, seatY + 0.575, 0.055); shoulders.rotation.x = 0.17;
+  shoulders.castShadow = true; rider.add(shoulders);
+  // jacket collar and a chest stripe
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.030, 6, 14), suitD);
+  collar.position.set(0, seatY + 0.625, 0.065); collar.rotation.x = Math.PI / 2 - 0.2;
+  rider.add(collar);
+  box(W * 0.13, 0.11, 0.05, new THREE.MeshStandardMaterial({ color: accCol, roughness: 0.4 }), 0, seatY + 0.42, 0.165, 0.17);
+  // arms: shoulder, elbow, hand on the rim, so the lean carries through them
   for (const sx of [-1, 1]){
-    box(0.10, 0.10, 0.26, suitM, sx * 0.15, seatY + 0.50, 0.18, 0.55);    // upper arm
-    box(0.09, 0.09, 0.28, suitM, sx * 0.15, seatY + 0.38, 0.38, 0.95);    // forearm
-    box(0.11, 0.11, 0.11, gloveM, sx * 0.14, seatY + 0.30, 0.48);         // hand on the rim
+    const up = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.30, 8), suitM);
+    up.position.set(sx * 0.165, seatY + 0.46, 0.16); up.rotation.set(0.85, 0, sx * 0.18);
+    up.castShadow = true; rider.add(up);
+    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.050, 0.30, 8), suitM);
+    fore.position.set(sx * 0.155, seatY + 0.34, 0.36); fore.rotation.set(1.25, 0, sx * 0.10);
+    fore.castShadow = true; rider.add(fore);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 8), gloveM);
+    hand.position.set(sx * 0.140, seatY + 0.29, 0.47);
+    hand.castShadow = true; rider.add(hand);
   }
   // steering wheel
   const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.028, 6, 16), gloveM);
@@ -1241,18 +1260,25 @@ function buildCarV2(key, bodyCol, accCol){
   wheelRim.rotation.x = -0.55;
   wheelRim.castShadow = true; rider.add(wheelRim);
   box(0.04, 0.04, 0.16, chrome, 0, seatY + 0.26, 0.42, -0.55);
-  // head and helmet
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 10), skinM);
-  head.position.set(0, seatY + 0.74, 0.05);
+  // neck, head, helmet with a visor and a stripe
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 0.09, 10), skinM);
+  neck.position.set(0, seatY + 0.655, 0.055); rider.add(neck);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 12), skinM);
+  head.position.set(0, seatY + 0.755, 0.055);
   head.castShadow = true; rider.add(head);
-  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.168, 16, 12, 0, Math.PI * 2, 0, 1.9), new THREE.MeshStandardMaterial({ color: 0xf2f4f7, roughness: 0.35, metalness: 0.15 }));
-  helmet.position.set(0, seatY + 0.76, 0.05);
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.158, 18, 14, 0, Math.PI * 2, 0, 1.85), new THREE.MeshStandardMaterial({ color: 0xf2f4f7, roughness: 0.32, metalness: 0.18 }));
+  helmet.position.set(0, seatY + 0.762, 0.055);
   helmet.castShadow = true; rider.add(helmet);
-  const visor = new THREE.Mesh(new THREE.SphereGeometry(0.150, 14, 10, -0.85, 1.7, 0.75, 0.75), visorM);
-  visor.position.set(0, seatY + 0.75, 0.06);
+  const visor = new THREE.Mesh(new THREE.SphereGeometry(0.142, 16, 12, -0.85, 1.7, 0.72, 0.78), visorM);
+  visor.position.set(0, seatY + 0.755, 0.062);
   rider.add(visor);
-  box(0.30, 0.05, 0.03, new THREE.MeshStandardMaterial({ color: 0xe23b2e, roughness: 0.4 }), 0, seatY + 0.805, 0.16, 0.1); // helmet stripe
-
+  box(W * 0.26, 0.065, 0.03, new THREE.MeshStandardMaterial({ color: 0xe23b2e, roughness: 0.4 }), 0, seatY + 0.50, -0.135, 0); // jacket band
+  // rear deck vents, so the back of the car is not one flat panel
+  for (let i = 0; i < 3; i++){
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(W * 0.56, 0.022, 0.05), dark);
+    slat.position.set(0, deck - 0.10, -L * (0.30 + i * 0.055));
+    add(slat);
+  }
   rider.scale.setScalar(1.22);
   rider.position.set(0, 0, -L * 0.01);
   rider.traverse(o => { if (o.isMesh) o.castShadow = true; });
