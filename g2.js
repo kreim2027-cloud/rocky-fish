@@ -1274,6 +1274,11 @@ function buildCar(){
         if (typeof out.wheelR === 'number') wheelR = out.wheelR;
         car.userData.paint = Array.isArray(out.paintParts) ? out.paintParts : [];
         car.userData.accent = Array.isArray(out.accParts) ? out.accParts : [];
+        if (out.api && typeof out.api.setSpin === 'function'){
+          let ang = 0;
+          car.userData.api = out.api;
+          car.userData.spinFn = delta => { ang += delta; out.api.setSpin(ang); };
+        }
         car.userData.modelKey = 'ext:' + key + ':' + (ext.version || 1);
         usedExt = true;
       }
