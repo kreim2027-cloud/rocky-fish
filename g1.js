@@ -666,6 +666,35 @@ function buildRoadLines(){
   worldGroup.add(dm);
 }
 
+/* ---- authored sections ----
+   The road is not one corridor: it changes character as it goes. Each section tints the
+   road surface and drops an arch at its boundary, so the change is visible in a still
+   frame, not only in how it drives. */
+const SECTION_PLAN = [
+  { at: 0.00, name: 'البداية',   nameEn: 'Start',      road: 0xffffff, edge: 0xffffff, accent: 0xffcc33 },
+  { at: 0.20, name: 'الطين',     nameEn: 'Red clay',   road: 0xd9743f, edge: 0x9a4426, accent: 0xff8a4a },
+  { at: 0.42, name: 'الحجر',     nameEn: 'Stone',      road: 0x9fb0bd, edge: 0x6b7885, accent: 0x7fd0ff },
+  { at: 0.64, name: 'الغابة',    nameEn: 'Forest',     road: 0x74965a, edge: 0x486036, accent: 0x9dffa8 },
+  { at: 0.84, name: 'الخط الأخير', nameEn: 'Last run', road: 0x3a3550, edge: 0x241f36, accent: 0xff4d6d }
+];
+function sectionIndexAt(s){
+  const f = s / Math.max(1, LEVEL_LEN);
+  let idx = 0;
+  for (let i = 0; i < SECTION_PLAN.length; i++) if (f >= SECTION_PLAN[i].at) idx = i;
+  return idx;
+}
+function sectionTint(s){
+  const i = sectionIndexAt(s);
+  const sec = SECTION_PLAN[i], prev = SECTION_PLAN[Math.max(0, i - 1)];
+  if (i === 0) return { road: new THREE.Color(sec.road), edge: new THREE.Color(sec.edge) };
+  const span = Math.max(10, Math.min(34, LEVEL_LEN * 0.04));
+  const k = Math.max(0, Math.min(1, (s - sec.at * LEVEL_LEN) / span));
+  return {
+    road: new THREE.Color(prev.road).lerp(new THREE.Color(sec.road), k),
+    edge: new THREE.Color(prev.edge).lerp(new THREE.Color(sec.edge), k)
+  };
+}
+
 function buildRoad(){
   const n = pts.length;
   const pos = [], idx = [], col = [], uv = [];
@@ -680,11 +709,13 @@ function buildRoad(){
     const tg = tangents[i], px = -tg.z, pz = tg.x, p = pts[i];
     const w = roadHalfAt(i*STEP);
     const vv = i*STEP/9;
+    const tint = sectionTint(i*STEP);
+    const rc = cRoad.clone().multiply(tint.road), ec = cEdge.clone().multiply(tint.edge);
     rowStart.push(pos.length/3);
-    pos.push(p.x+px*w, 0.07, p.z+pz*w); col.push(cEdge.r,cEdge.g,cEdge.b); uv.push(0, vv);
-    pos.push(p.x+px*(w-0.9), 0.08, p.z+pz*(w-0.9)); col.push(cRoad.r,cRoad.g,cRoad.b); uv.push(0.12, vv);
-    pos.push(p.x-px*(w-0.9), 0.08, p.z-pz*(w-0.9)); col.push(cRoad.r,cRoad.g,cRoad.b); uv.push(0.88, vv);
-    pos.push(p.x-px*w, 0.07, p.z-pz*w); col.push(cEdge.r,cEdge.g,cEdge.b); uv.push(1, vv);
+    pos.push(p.x+px*w, 0.07, p.z+pz*w); col.push(ec.r,ec.g,ec.b); uv.push(0, vv);
+    pos.push(p.x+px*(w-0.9), 0.08, p.z+pz*(w-0.9)); col.push(rc.r,rc.g,rc.b); uv.push(0.12, vv);
+    pos.push(p.x-px*(w-0.9), 0.08, p.z-pz*(w-0.9)); col.push(rc.r,rc.g,rc.b); uv.push(0.88, vv);
+    pos.push(p.x-px*w, 0.07, p.z-pz*w); col.push(ec.r,ec.g,ec.b); uv.push(1, vv);
   }
   for (let i=0;i<n-1;i++){
     if (inPit(i) || inPit(i+1)) continue;
@@ -747,6 +778,10 @@ function buildRoad(){
   sl.rotation.y = Math.atan2(stg.x, stg.z);
   worldGroup.add(sl);
   buildGate(LEVEL_LEN - 14, theme.gate, true, true);
+  // a coloured arch marks each section boundary
+  for (let i = 1; i < SECTION_PLAN.length; i++){
+    buildGate(SECTION_PLAN[i].at * LEVEL_LEN, SECTION_PLAN[i].accent, false, false);
+  }
 }
 function buildGate(sAt, col, checkered, tall){
   const g = new THREE.Group();
@@ -1116,4 +1151,4 @@ function buildLampLights(){
     scene.add(L);
     lampLights.push(L);
   }
-}
+                                                                     }
