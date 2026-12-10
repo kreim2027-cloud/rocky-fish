@@ -359,7 +359,27 @@ function buildOutdoorGround(){
       g.fillRect(Math.random()*size, Math.random()*size, 3 + Math.random()*5, 3 + Math.random()*5);
     }
   };
-  groundRibbon(OUT_AT - 14, LEVEL_LEN - 2, 70, -0.45, grassDraw, 0xffffff, 0.95);
+  // richer grass: patches, tufts and worn dirt, so the ground is not one flat colour
+  const fieldDraw = (g, size) => {
+    g.fillStyle = '#4a7434'; g.fillRect(0, 0, size, size);
+    for (let i = 0; i < 90; i++){
+      g.fillStyle = ['#3f6a2e', '#547f39', '#5f8a3f', '#436f31'][i % 4];
+      const w = 18 + Math.random()*70, h = 18 + Math.random()*70;
+      g.globalAlpha = 0.55;
+      g.beginPath(); g.ellipse(Math.random()*size, Math.random()*size, w, h, Math.random()*3, 0, 6.283); g.fill();
+    }
+    g.globalAlpha = 1;
+    for (let i = 0; i < 900; i++){
+      g.fillStyle = i % 5 ? '#3b6329' : '#6b9448';
+      g.fillRect(Math.random()*size, Math.random()*size, 2 + Math.random()*4, 2 + Math.random()*4);
+    }
+    for (let i = 0; i < 14; i++){
+      g.strokeStyle = 'rgba(120,104,66,0.30)'; g.lineWidth = 1 + Math.random()*3;
+      g.beginPath(); g.moveTo(Math.random()*size, Math.random()*size);
+      g.lineTo(Math.random()*size, Math.random()*size); g.stroke();
+    }
+  };
+  groundRibbon(OUT_AT - 14, LEVEL_LEN - 2, 70, -0.45, fieldDraw, 0xffffff, 0.95);
   // pines and rocks, so the open stretch reads as land rather than a plane
   const rr = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(levelSeed + 3319);
   for (let s = OUT_AT - 6; s < LEVEL_LEN - 10; s += 11){
@@ -384,6 +404,96 @@ function buildOutdoorGround(){
         rock.castShadow = true;
         worldGroup.add(rock);
       }
+    }
+  }
+
+  // ---- roadside furniture: fences, bushes, marker posts, billboards, hills ----
+  const woodM = mat(0x9a7a4e), woodD = mat(0x6d5233), leafM = mat(0x3f7a3c), postM = mat(0xe6e2d8);
+  const yawAt = s2 => Math.atan2(pathAt(s2).tg.x, pathAt(s2).tg.z);
+  // field patches: big soft quads of a different green, so the ground reads as land at speed
+  for (let s = OUT_AT; s < LEVEL_LEN - 40; s += 34){
+    for (const side of [-1, 1]){
+      if (rr() < 0.25) continue;
+      const u = side * (16 + rr()*40);
+      const p = worldAt(s, u, new THREE.Vector3());
+      const w = 26 + rr()*26, l = 30 + rr()*34;
+      const patch = new THREE.Mesh(new THREE.PlaneGeometry(w, l), new THREE.MeshLambertMaterial({ color: rr() < 0.5 ? 0x5d8a42 : 0x3d6a2e }));
+      patch.rotation.x = -Math.PI / 2; patch.rotation.z = rr()*3;
+      patch.position.set(p.x, p.y - 0.40, p.z);
+      worldGroup.add(patch);
+    }
+  }
+  // continuous fence runs on alternating sides
+  for (let s = OUT_AT; s < LEVEL_LEN - 40; s += 96){
+    const side = (Math.round(s / 96) % 2) ? 1 : -1;
+    for (let q = s; q < Math.min(s + 72, LEVEL_LEN - 30); q += 8){
+      const u = side * (roadHalfAt(q) + 3.0);
+      const p = worldAt(q, u, new THREE.Vector3());
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.9, 0.22), woodM);
+      post.position.set(p.x, p.y + 0.95, p.z);
+      post.rotation.y = yawAt(q);
+      post.castShadow = true; worldGroup.add(post);
+      if (q + 8 < Math.min(s + 72, LEVEL_LEN - 30)){
+        const nx = worldAt(q + 8, u, new THREE.Vector3());
+        const dx = nx.x - p.x, dz = nx.z - p.z, len = Math.hypot(dx, dz);
+        for (const dy of [0.72, 1.28]){
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.15, len), woodD);
+          rail.position.set((p.x + nx.x) / 2, p.y + dy, (p.z + nx.z) / 2);
+          rail.rotation.y = Math.atan2(dx, dz);
+          worldGroup.add(rail);
+        }
+      }
+    }
+  }
+  // bushes and marker posts on the other side
+  for (let s = OUT_AT + 6; s < LEVEL_LEN - 30; s += 11){
+    const side = (Math.round(s / 11) % 2) ? 1 : -1;
+    const t = rr();
+    const u = side * (roadHalfAt(s) + 3.6 + rr()*2.4);
+    const p = worldAt(s, u, new THREE.Vector3());
+    if (t < 0.55){
+      for (let k = 0; k < 3; k++){
+        const r2 = 0.9 + rr()*1.3;
+        const b = new THREE.Mesh(new THREE.SphereGeometry(r2, 9, 7), leafM);
+        b.position.set(p.x + (rr()-0.5)*2.2, p.y + r2*0.68, p.z + (rr()-0.5)*2.2);
+        b.scale.y = 0.8; b.castShadow = true; worldGroup.add(b);
+      }
+    } else if (t < 0.78){
+      const mp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.6, 0.16), postM);
+      mp.position.set(p.x, p.y + 0.8, p.z); worldGroup.add(mp);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.26, 0.19), mat(0xd8402f));
+      band.position.set(p.x, p.y + 1.28, p.z); worldGroup.add(band);
+    }
+  }
+  // billboards: a landmark every ~150 m, so there is something to pass at speed
+  for (let s = OUT_AT + 70; s < LEVEL_LEN - 60; s += 150){
+    const side = (Math.round(s / 150) % 2) ? -1 : 1;
+    const u = side * (roadHalfAt(s) + 7.5);
+    const p = worldAt(s, u, new THREE.Vector3());
+    const yaw = yawAt(s) + Math.PI / 2;
+    for (const off of [-2.1, 2.1]){
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 4.4, 0.24), woodD);
+      leg.position.set(p.x + Math.cos(yaw) * off, p.y + 2.2, p.z - Math.sin(yaw) * off);
+      leg.rotation.y = yaw; worldGroup.add(leg);
+    }
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(6.4, 3.0, 0.18), mat([0xe8563c, 0x2f7fd0, 0xf2b23c][Math.round(s / 150) % 3]));
+    panel.position.set(p.x, p.y + 5.2, p.z);
+    panel.rotation.y = yaw;
+    panel.castShadow = true; worldGroup.add(panel);
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(6.9, 0.24, 0.26), mat(0xf4f1e8));
+    rim.position.set(p.x, p.y + 6.75, p.z); rim.rotation.y = yaw; worldGroup.add(rim);
+  }
+  // distant hills, so the horizon has shape instead of a flat line
+  for (let s = OUT_AT; s < LEVEL_LEN; s += 46){
+    for (const side of [-1, 1]){
+      if (rr() < 0.35) continue;
+      const u = side * (95 + rr()*70);
+      const p = worldAt(s, u, new THREE.Vector3());
+      const h = 9 + rr()*16, rad = 26 + rr()*30;
+      const hill = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 7), mat(0x5c7f4a));
+      hill.position.set(p.x, p.y + h/2 - 1.5, p.z);
+      hill.rotation.y = rr()*3;
+      worldGroup.add(hill);
     }
   }
 }
@@ -1116,16 +1226,67 @@ function taperGeo(geo, y0, y1, k){
   geo.computeVertexNormals();
 }
 
+/* ---------------- car model seam ----------------
+   A separate model module can replace the car without touching the rest of the game.
+   Drop one in before the game boots:
+
+     window.ROCKY_CAR_MODEL = {
+       version: 3,
+       build(ctx) {
+         // ctx: { THREE, car, key, paint, accent, shape, add }
+         // return { root, rider, riderHome, head, wheels, wheelR, paintParts, accParts }
+         //   root       the Object3D to add under car (required)
+         //   rider      group the game leans and throws off on a hit
+         //   wheels     array of Object3D the game spins
+         //   wheelR     wheel radius, used for spin rate
+       }
+     };
+
+   Everything the game needs comes from that object; if the module is missing or throws,
+   buildCarV2 below is the built-in fallback. Nothing else in the game knows the mesh. */
+function carModelModule(){
+  return (typeof window !== 'undefined' && window.ROCKY_CAR_MODEL && typeof window.ROCKY_CAR_MODEL.build === 'function')
+    ? window.ROCKY_CAR_MODEL : null;
+}
+
 function buildCar(){
   for (let i = car.children.length - 1; i >= 0; i--) car.remove(car.children[i]);
   wheels.length = 0; driverHead = null; wheelSpinDir = 1; wheelR = 0.40;
   const key = (typeof CAR !== 'undefined' && CAR) ? CAR.key : 'racerx';
   const bodyCol = (typeof CAR !== 'undefined' && CAR) ? CAR.body : 0x3aa862;
   const accCol = (typeof CAR !== 'undefined' && CAR) ? CAR.accent : 0x9aa3b0;
-  buildCarV2(key, bodyCol, accCol);
+  const ext = carModelModule();
+  let usedExt = false;
+  if (ext){
+    try {
+      const out = ext.build({
+        THREE: THREE, car: car, key: key, paint: bodyCol, accent: accCol,
+        shape: CAR_SHAPE[key] || CAR_SHAPE.racerx
+      }) || {};
+      if (out.root){
+        if (out.root.parent !== car) car.add(out.root);
+        if (out.rider){
+          car.userData.rider = out.rider;
+          car.userData.riderHome = out.riderHome || { x: out.rider.position.x, y: out.rider.position.y, z: out.rider.position.z };
+        }
+        if (out.head) driverHead = out.head;
+        if (Array.isArray(out.wheels)) wheels.push(...out.wheels);
+        if (typeof out.wheelR === 'number') wheelR = out.wheelR;
+        car.userData.paint = Array.isArray(out.paintParts) ? out.paintParts : [];
+        car.userData.accent = Array.isArray(out.accParts) ? out.accParts : [];
+        car.userData.modelKey = 'ext:' + key + ':' + (ext.version || 1);
+        usedExt = true;
+      }
+    } catch(e){
+      if (typeof console !== 'undefined') console.warn('ROCKY_CAR_MODEL failed, using built-in car', e);
+    }
+  }
+  if (!usedExt){
+    buildCarV2(key, bodyCol, accCol);
+    car.userData.modelKey = 'v2:' + key;
+  }
   if (!car.parent) scene.add(car);
   if (!carBlob) carBlob = contactBlob(0, 0.08, 0, 1.70, scene, 0.78);
-  car.userData.modelKey = 'v2:' + key;
 }
 
 function buildCarV2(key, bodyCol, accCol){
