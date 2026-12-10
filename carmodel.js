@@ -243,7 +243,7 @@
         alu:new THREE.MeshStandardMaterial({color:0xb9bcc2,metalness:0.92,roughness:0.30}),
         steel:new THREE.MeshStandardMaterial({color:0x7c8087,metalness:0.85,roughness:0.42}),
         darkMetal:new THREE.MeshStandardMaterial({color:0x33363b,metalness:0.75,roughness:0.48}),
-        rubber:new THREE.MeshStandardMaterial({map:rubberMap,color:0x181a1c,metalness:0.04,roughness:0.97}),
+        rubber:new THREE.MeshStandardMaterial({map:rubberMap,color:0x26282b,metalness:0.04,roughness:1.0}),
         rubberDark:new THREE.MeshStandardMaterial({color:0x141518,metalness:0.02,roughness:0.98}),
         accent:new THREE.MeshStandardMaterial({color:0xc8552a,metalness:0.35,roughness:0.40}),
         accentMatte:new THREE.MeshStandardMaterial({color:0xb04a22,metalness:0.10,roughness:0.72}),
@@ -284,8 +284,8 @@
     
       // ---- dark rocker band (lower half, slightly proud) ----
       const rocker=taper(extrudeProfile([
-        [ 1.470,0.200],[ 1.500,0.300],[ 1.440,0.440],
-        [-1.420,0.440],[-1.480,0.300],[-1.450,0.200]
+        [ 1.470,0.200],[ 1.500,0.300],[ 1.452,0.492],
+        [-1.430,0.492],[-1.480,0.300],[-1.450,0.200]
       ],1.132,0.022),planTaper);
       B.add(mesh(rocker,M.grimeDark));
       B.add(box(1.06,0.045,2.86,M.rubberDark,0,0.205,0));
@@ -389,11 +389,13 @@
     
       // ---- rear deck / engine cover ----
       const deck=crown(taper(extrudeProfile([
-        [-1.375,0.650],[-0.660,0.652],[-0.660,0.876],[-0.880,0.858],[-1.140,0.792],[-1.375,0.648]
+        [-1.375,0.650],[-0.660,0.652],[-0.660,0.872],[-0.880,0.846],[-1.140,0.756],[-1.375,0.648]
       ],0.96,0.02),planTaper),0.48,0.040);
       B.add(mesh(deck,M.paint));
       for(let i=0;i<6;i++) B.add(box(0.60,0.012,0.044,M.carbonMatte,0,0.842-i*0.013,-0.760-i*0.072));
       B.add(box(0.38,0.080,0.17,M.paintDark,0,0.888,-0.700));
+      const spine=box(0.24,0.055,0.66,M.paint,0,0.858,-1.040); spine.rotation.x=0.055; B.add(spine);
+      for(const s2 of [-1,1]) B.add(box(0.20,0.014,0.34,M.grimeDark,s2*0.245,0.800,-1.010));
       B.add(box(0.32,0.050,0.03,M.carbonMatte,0,0.868,-0.628));
     
       // ---- rear end ----
@@ -403,6 +405,7 @@
         const inner=cyl(0.030,0.030,0.02,M.rubberDark,14);
         put(inner,s*0.215,0.360,-1.518,Math.PI/2,0,0); B.add(inner);
         B.add(box(0.30,0.062,0.030,M.lampR,s*0.300,0.600,-1.424));
+        B.add(box(0.028,0.062,0.13,M.lampR,s*0.392,0.600,-1.396));
       }
       const diff=box(0.72,0.045,0.30,M.carbon,0,0.330,-1.430); diff.rotation.x=0.34; B.add(diff);
       for(let i=0;i<4;i++){const f=box(0.022,0.15,0.28,M.carbonMatte,-0.270+i*0.18,0.320,-1.430);f.rotation.x=0.34;B.add(f);}
@@ -411,6 +414,7 @@
       B.add(box(0.52,0.018,0.014,M.grimeDark,0,0.562,-1.440));
       B.add(box(0.86,0.055,0.09,M.paint,0,0.622,-1.412));
       B.add(box(0.90,0.030,0.05,M.grimeDark,0,0.300,-1.448));
+      const boat=box(0.66,0.022,0.26,M.grimeDark,0,0.360,-1.452); boat.rotation.x=0.58; B.add(boat);
       B.add(box(0.24,0.09,0.012,M.alu,0,0.440,-1.444));
       B.add(box(0.76,0.05,0.05,M.carbonMatte,0,0.660,-1.400));
     
@@ -442,7 +446,8 @@
       // ---- flanks: sill tubes, flaps, mirrors, decals, arches ----
       for(const s of [-1,1]){
         B.add(tubeBetween(new THREE.Vector3(s*0.545,0.300,0.90),new THREE.Vector3(s*0.545,0.300,-0.95),0.038,M.darkMetal));
-        B.add(box(0.030,0.135,0.20,M.grimeDark,s*0.560,0.250,-0.60));
+        B.add(box(0.032,0.150,0.22,M.grimeDark,s*0.566,0.240,-0.60));
+        B.add(box(0.016,0.115,1.72,M.grimeDark,s*0.568,0.415,-0.05));
         B.add(box(0.030,0.135,0.18,M.grimeDark,s*0.560,0.250,0.60));
         B.add(tubeBetween(new THREE.Vector3(s*0.470,0.720,0.300),new THREE.Vector3(s*0.585,0.810,0.315),0.012,M.darkMetal));
         B.add(box(0.055,0.080,0.105,M.carbon,s*0.605,0.828,0.320));
@@ -538,7 +543,11 @@
       put(chest,0,0.355,0.020); chest.scale.set(1.18,1,0.85); upper.add(chest);
       upper.add(put(box(0.30,0.20,0.06,M.suitDark,0,0.360,0.150),0,0.360,0.150,0.10,0,0));   // chest panel
       upper.add(put(box(0.14,0.10,0.02,M.suitAccent,0,0.395,0.180),0,0.395,0.180,0.10,0,0)); // harness patch
-      upper.add(put(box(0.26,0.32,0.11,M.carbon,0,0.330,-0.140),0,0.330,-0.140,-0.08,0,0));  // back protector
+      upper.add(put(box(0.26,0.32,0.11,M.suitDark,0,0.330,-0.140),0,0.330,-0.140,-0.08,0,0));  // back protector
+      upper.add(put(box(0.062,0.28,0.022,M.suitAccent,0,0.330,-0.200),0,0.330,-0.200,-0.08,0,0)); // spine stripe
+      upper.add(put(box(0.20,0.16,0.075,M.seat,0,0.255,-0.215),0,0.255,-0.215,-0.08,0,0));       // hip pack
+      for(const s2 of [-1,1])                                                                    // Y harness
+        upper.add(put(box(0.055,0.20,0.020,M.grime, s2*0.085,0.400,-0.170), s2*0.085,0.400,-0.170,-0.08,0,s2*0.22));
       for(const s of [-1,1]){
         upper.add(put(mesh(new THREE.SphereGeometry(0.098,14,12),M.suit),s*0.196,0.432,0.052));  // deltoid
         upper.add(put(mesh(new THREE.CapsuleGeometry(0.062,0.10,4,12),M.suitAccent),s*0.240,0.390,0.040,0,0,s*0.30));
@@ -714,5 +723,5 @@
       }
     };
   }
-  window.ROCKY_CAR_MODEL = { version: 3, build: buildModule };
+  window.ROCKY_CAR_MODEL = { version: 4, build: buildModule };
 })();
