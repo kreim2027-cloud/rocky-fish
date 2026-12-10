@@ -406,9 +406,15 @@ function buildInterior(seed){
     }
   }
   // carpet floor far below the desk
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2200, 3400), mat(0x3a4152));
-  floor.rotateX(-Math.PI / 2); floor.position.set(mid.x, -42, mid.z);
-  worldGroup.add(floor);
+  // carpet floor below the desk: sized to the room, so it never shows outdoors
+  {
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(2200, 430), mat(0x3a4152));
+    floor.rotateX(-Math.PI / 2);
+    const fm = worldAt(165, 0, new THREE.Vector3());
+    floor.position.set(fm.x, -42, fm.z);
+    floor.rotation.y = Math.atan2(pathAt(165).tg.x, pathAt(165).tg.z);
+    worldGroup.add(floor);
+  }
 
   // ---- the room: continuous wall ribbon each side, shelf underside overhead ----
   const WALL_U = 52, WALL_LO = -42, WALL_HI = 78, CEIL_Y = 76;
