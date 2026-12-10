@@ -349,13 +349,53 @@ function shelfBoardTex(g, n){
 }
 
 /* ---- the desk itself, and the room it sits in ---- */
+const OUT_AT = 300;
+
+function buildOutdoorGround(){
+  const grassDraw = (g, size) => {
+    g.fillStyle = '#4f7a3a'; g.fillRect(0, 0, size, size);
+    for (let i = 0; i < 260; i++){
+      g.fillStyle = i % 3 ? '#578540' : '#456b33';
+      g.fillRect(Math.random()*size, Math.random()*size, 3 + Math.random()*5, 3 + Math.random()*5);
+    }
+  };
+  groundRibbon(OUT_AT - 14, LEVEL_LEN - 2, 70, 0.06, grassDraw, 0xffffff, 0.95);
+  // pines and rocks, so the open stretch reads as land rather than a plane
+  const rr = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(levelSeed + 3319);
+  for (let s = OUT_AT - 6; s < LEVEL_LEN - 10; s += 11){
+    for (const side of [-1, 1]){
+      if (rr() < 0.32) continue;
+      const u = side * (roadHalfAt(s) + 5 + rr()*26);
+      const p = worldAt(s, u, new THREE.Vector3());
+      if (rr() < 0.62){
+        const h = 3.4 + rr()*4.2;
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, h*0.42, 6), mat(0x5b452c));
+        trunk.position.set(p.x, p.y + h*0.21, p.z);
+        worldGroup.add(trunk);
+        const top = new THREE.Mesh(new THREE.ConeGeometry(1.1 + rr()*0.8, h*0.8, 7), mat(0x2f6b3a));
+        top.position.set(p.x, p.y + h*0.62, p.z);
+        top.castShadow = true;
+        worldGroup.add(top);
+      } else {
+        const w = 1.1 + rr()*2.2;
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(w, 0), mat(0x8a8f88));
+        rock.position.set(p.x, p.y + w*0.45, p.z);
+        rock.rotation.set(rr()*3, rr()*3, rr()*3);
+        rock.castShadow = true;
+        worldGroup.add(rock);
+      }
+    }
+  }
+}
+
 function buildInterior(seed){
+  const K_END = Math.min(pts.length, Math.floor(OUT_AT / STEP) + 1);
   lampPosts = [];
   const r = (a => () => { a|=0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; })(seed + 907);
   const mid = pts[(pts.length / 2) | 0];
 
   // desk edge: a visible lip and a drop to the carpet
-  for (let s = 0; s < SEG_DESK_END; s += 8){
+  for (let s = 0; s < Math.min(SEG_DESK_END, OUT_AT); s += 8){
     const tg = pathAt(s).tg, pxv = -tg.z, pzv = tg.x, p = worldAt(s, 0, new THREE.Vector3());
     const w = 19;
     for (const side of [-1, 1]){
@@ -374,12 +414,12 @@ function buildInterior(seed){
   const WALL_U = 52, WALL_LO = -42, WALL_HI = 78, CEIL_Y = 76;
   for (const side of [-1, 1]){
     const pos = [], uv = [], idx = [];
-    for (let k = 0; k < pts.length; k++){
+    for (let k = 0; k < K_END; k++){
       const sAt = k * STEP, w = worldAt(sAt, side * WALL_U, new THREE.Vector3());
       pos.push(w.x, WALL_LO, w.z, w.x, WALL_HI, w.z);
       uv.push(sAt / 26, 0, sAt / 26, 1);
     }
-    for (let k = 0; k < pts.length - 1; k++){
+    for (let k = 0; k < K_END - 1; k++){
       const a = k * 2, b = a + 2;
       if (side > 0) idx.push(a, b, a + 1, a + 1, b, b + 1);
       else idx.push(a, a + 1, b, a + 1, b + 1, b);
@@ -394,13 +434,13 @@ function buildInterior(seed){
   // frame reads as the inside of a room rather than a heavy lid
   {
     const pos = [], idx = [], uv = [];
-    for (let k = 0; k < pts.length; k++){
+    for (let k = 0; k < K_END; k++){
       const sAt = k * STEP;
       const l = worldAt(sAt, -56, new THREE.Vector3()), rr = worldAt(sAt, 56, new THREE.Vector3());
       pos.push(l.x, CEIL_Y, l.z, rr.x, CEIL_Y, rr.z);
       uv.push(0, sAt / 26, 1, sAt / 26);
     }
-    for (let k = 0; k < pts.length - 1; k++){
+    for (let k = 0; k < K_END - 1; k++){
       const a = k * 2, b = a + 2;
       idx.push(a, b, a + 1, a + 1, b, b + 1);
     }
@@ -412,13 +452,13 @@ function buildInterior(seed){
     // a shallow painted band along each side, so the ceiling has an edge and the lamps hang off it
     for (const side of [-1, 1]){
       const bp = [], bi = [], buv = [];
-      for (let k = 0; k < pts.length; k++){
+      for (let k = 0; k < K_END; k++){
         const sAt = k * STEP;
         const e = worldAt(sAt, side * 19, new THREE.Vector3());
         bp.push(e.x, CEIL_Y, e.z, e.x, CEIL_Y - 1.5, e.z);
         buv.push(sAt / 30, 0, sAt / 30, 1);
       }
-      for (let k = 0; k < pts.length - 1; k++){
+      for (let k = 0; k < K_END - 1; k++){
         const a = k * 2, b = a + 2;
         bi.push(a, b, a + 1, a + 1, b, b + 1);
       }
@@ -429,7 +469,7 @@ function buildInterior(seed){
       worldGroup.add(new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: 0xe0d2b6, side: THREE.DoubleSide })));
     }
   }
-  for (let sAt = 70; sAt < LEVEL_LEN - 60; sAt += 128){
+  for (let sAt = 70; sAt < Math.min(LEVEL_LEN - 60, OUT_AT - 20); sAt += 128){
     const p = worldAt(sAt, 51.4, new THREE.Vector3());
     const yaw = Math.atan2(pathAt(sAt).tg.x, pathAt(sAt).tg.z);
     const pane = new THREE.Mesh(new THREE.BoxGeometry(0.3, 30, 34), new THREE.MeshBasicMaterial({ color: 0xf2f8ff }));
@@ -451,7 +491,7 @@ function buildInterior(seed){
   }
 
   // hanging lamps over the desk, so the upper band has shape
-  for (let sAt = 120; sAt < LEVEL_LEN - 40; sAt += 140){
+  for (let sAt = 120; sAt < Math.min(LEVEL_LEN - 40, OUT_AT - 20); sAt += 140){
     const p = worldAt(sAt, (Math.round(sAt / 140) % 2 ? 1 : -1) * 15.5, new THREE.Vector3());
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 22, 6), mat(0x2b2f3a));
     cord.position.set(p.x, CEIL_Y - 11, p.z); worldGroup.add(cord);
@@ -465,7 +505,7 @@ function buildInterior(seed){
   // framed pictures on the walls
   const FRAMES = [0x8a6a44, 0x3f6fb0, 0x7d4bb0];
   let fr = 0;
-  for (let sAt = 55; sAt < LEVEL_LEN - 60; sAt += 96){
+  for (let sAt = 55; sAt < Math.min(LEVEL_LEN - 60, OUT_AT - 20); sAt += 96){
     const side = (fr % 2) ? -1 : 1;
     const wp = worldAt(sAt, side * (WALL_U - 1.2), new THREE.Vector3());
     const yaw = Math.atan2(pathAt(sAt).tg.x, pathAt(sAt).tg.z);
@@ -485,7 +525,7 @@ function buildInterior(seed){
   /* tall props stand further back so they frame the road instead of blocking the view ahead */
   const TALL = new Set([propDeskLamp, propMonitor, propChair, propBookcase, propPencilCup, propPlantDesk]);
   let k = 0;
-  for (let s = 30; s < SEG_DESK_END - 24; s += 33){
+  for (let s = 30; s < Math.min(SEG_DESK_END - 24, OUT_AT); s += 33){
     for (const side of [-1, 1]){
       if (r() > 0.86) continue;
       const sUse = s + r() * 15;
@@ -503,7 +543,7 @@ function buildInterior(seed){
                propEraserBig, propClip, propPhone, propClip, propStickyNotes, propPaperStack,
                propEraserBig, propStapler];
   let m2 = 0;
-  for (let s = 18; s < SEG_DESK_END - 16; s += 13){
+  for (let s = 18; s < Math.min(SEG_DESK_END - 16, OUT_AT); s += 13){
     for (const side of [-1, 1]){
       if (r() > 0.64) continue;
       const sUse = s + r() * 10;
@@ -516,15 +556,15 @@ function buildInterior(seed){
   }
   /* flat clutter on the desk surface: one instanced draw per sheet type, so the
      surface is busy without adding draw calls */
-  scatterDecals(seed + 11, paperSheetTex, 170, ROAD_HALF + 1.1, 17.8, 1.5, 4.8, 0.05, 16, SEG_DESK_END - 14);
-  scatterDecals(seed + 23, stickyNoteTex, 95, ROAD_HALF + 0.9, 17.0, 0.9, 2.1, 0.062, 16, SEG_DESK_END - 14);
+  scatterDecals(seed + 11, paperSheetTex, 170, ROAD_HALF + 1.1, 17.8, 1.5, 4.8, 0.05, 16, Math.min(SEG_DESK_END - 14, OUT_AT));
+  scatterDecals(seed + 23, stickyNoteTex, 95, ROAD_HALF + 0.9, 17.0, 0.9, 2.1, 0.062, 16, Math.min(SEG_DESK_END - 14, OUT_AT));
 
   /* ---- stretch 2: the shelf. Books stand shoulder to shoulder either side, so the
      road reads as a gap between rows of books on a wooden board. ---- */
-  groundRibbon(SEG_DESK_END - 12, SEG_SHELF_END + 10, 46, 0.012, shelfBoardTex, 0xffffff, 0.85);
+  groundRibbon(Math.min(SEG_DESK_END - 12, OUT_AT - 2), Math.min(SEG_SHELF_END + 10, OUT_AT - 1), 46, 0.012, shelfBoardTex, 0xffffff, 0.85);
   const BOOK_COLS = [0xc0392b, 0x2f6fb0, 0x2f8f4a, 0xe0a020, 0x7d4bb0, 0xd9552f, 0x2b6f6f, 0xd8d2c0, 0x8a3b5c];
   let bk = 0;
-  for (let s = SEG_DESK_END + 4; s < SEG_SHELF_END - 4; s += 3.4){
+  for (let s = Math.max(SEG_DESK_END + 4, OUT_AT + 1); s < Math.min(SEG_SHELF_END - 4, OUT_AT); s += 3.4){
     for (const side of [-1, 1]){
       const h = 7 + r() * 9;
       const w = 1.4 + r() * 1.2;
@@ -551,7 +591,7 @@ function buildInterior(seed){
   for (const side of [-1, 1]){
     const pos2 = [], idx2 = [];
     let v2 = 0, kk = 0;
-    for (let s = SEG_DESK_END - 12; s <= SEG_SHELF_END + 10; s += STEP){
+    for (let s = Math.min(SEG_DESK_END - 12, OUT_AT - 2); s <= Math.min(SEG_SHELF_END + 10, OUT_AT - 1); s += STEP){
       const w = worldAt(s, side * 30, new THREE.Vector3());
       const w2 = worldAt(s, side * 34, new THREE.Vector3());
       pos2.push(w.x, 0.02, w.z, w2.x, -9, w2.z);
@@ -565,9 +605,9 @@ function buildInterior(seed){
   }
 
   /* ---- stretch 3: down on the floor. Carpet, table legs, dust and cables. ---- */
-  groundRibbon(SEG_SHELF_END - 10, LEVEL_LEN + 10, 62, 0.012, carpetTex, 0xffffff, 0.95);
-  groundRibbon(SEG_SHELF_END - 10, LEVEL_LEN + 10, ROAD_HALF * 1.36, 0.045, carpetTex, 0xffffff, 0.95);
-  for (let s = SEG_SHELF_END + 6; s < LEVEL_LEN - 20; s += 26){
+  groundRibbon(Math.min(SEG_SHELF_END - 10, OUT_AT - 2), Math.min(LEVEL_LEN + 10, OUT_AT - 1), 62, 0.012, carpetTex, 0xffffff, 0.95);
+  groundRibbon(Math.min(SEG_SHELF_END - 10, OUT_AT - 2), Math.min(LEVEL_LEN + 10, OUT_AT - 1), ROAD_HALF * 1.36, 0.045, carpetTex, 0xffffff, 0.95);
+  for (let s = Math.max(SEG_SHELF_END + 6, OUT_AT + 1); s < Math.min(LEVEL_LEN - 20, OUT_AT); s += 26){
     const side = (Math.round(s / 26) % 2) ? 1 : -1;
     const u = side * (ROAD_HALF + 6 + r() * 9);
     const p = worldAt(s, u, new THREE.Vector3());
@@ -578,7 +618,7 @@ function buildInterior(seed){
     foot.position.set(p.x, 0.8, p.z); worldGroup.add(foot);
   }
   for (let i = 0; i < 46; i++){
-    const s = SEG_SHELF_END + 10 + r() * (LEVEL_LEN - SEG_SHELF_END - 40);
+    const s = OUT_AT - 1 + r() * 0.1;
     const side = r() < 0.5 ? -1 : 1;
     const u = side * (ROAD_HALF + 1.2 + r() * 14);
     const p = worldAt(s, u, new THREE.Vector3());
@@ -589,7 +629,7 @@ function buildInterior(seed){
     contactBlob(p.x, 0.03, p.z, rr2 * 1.6, worldGroup, 0.5);
   }
   for (let i = 0; i < 7; i++){
-    const s = SEG_SHELF_END + 30 + r() * (LEVEL_LEN - SEG_SHELF_END - 80);
+    const s = OUT_AT - 1 + r() * 0.1;
     const side = r() < 0.5 ? -1 : 1;
     const p = worldAt(s, side * (ROAD_HALF + 4 + r() * 8), new THREE.Vector3());
     const coil = new THREE.Mesh(new THREE.TorusGeometry(3 + r() * 2, 0.55, 7, 18), mat(0x2b2f3a));
@@ -734,7 +774,7 @@ function worldPadAdd(m){ worldGroup.add(m); }
 const OFFICE_THEME = {
   key: 'office', label: 'المكتب العملاق', labelEn: 'The Giant Desk', emoji: '', len: 1400,
   interior: true,
-  sky: ['#b3a184', '#c2b092', '#cdbb9c', '#c6b494'], fog: 0xc6b494, fogNear: 105, fogFar: 330,
+  sky: ['#3f8fd0', '#7ec0e8', '#c8e6f2', '#eaf3e0'], fog: 0xbcd8e8, fogNear: 150, fogFar: 460,
   ground: { tex: 'desk', repeat: [26, 90] }, road: { tex: 'deskroad', color: 0xfdfbf3, edge: 0xe6dcc6 }, shoulder: 0xb98d58,
   sun: 0xfff2da, sunI: 2.30, amb: 0.30, gate: 0x3f6fb0, grassCol: 0x8a6a44,
   hemi: 0.44, hemiSky: 0xfff6e6, hemiGround: 0x5b452e, noGrass: true,
@@ -960,7 +1000,7 @@ function buildW1Obstacles(seed){
     w1.spoons.push({ s, g, warn, phase: r() * 6.28, amp: 0.95, spd: 1.15, u: 0 });
   }
 
-  const N = 12, first = 170, last = Math.max(first + 240, LEVEL_LEN - 70);
+  const N = 9, first = 90, last = OUT_AT - 30;   // office obstacles live inside the room only
   for (let i = 0; i < N; i++){
     const s = first + (last - first) * (i / (N - 1)) + (r() - 0.5) * 20;
     const kind = i % 4;
