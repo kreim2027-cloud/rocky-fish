@@ -196,7 +196,7 @@ html[dir="ltr"] #topRight{align-items:flex-start}
 <script src="./assets.js?v=1"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-const V = "1796912000";
+const V = "1796914800";
 const parts = ["g4.js","g1.js","g2.js","g3.js"];
 const src = (await Promise.all(parts.map(p => fetch("./" + p + "?v=" + V).then(r => r.text())))).join("\n");
 new Function("THREE", 'return (async()=>{"use strict";\n' + src + '\n})();')(THREE);
