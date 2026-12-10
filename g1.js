@@ -149,7 +149,7 @@ function worldAt(s, u, out){
   const {p, tg} = pathAt(s);
   const px = -tg.z, pz = tg.x;
   out = out || new THREE.Vector3();
-  return out.set(p.x + px*u, 0, p.z + pz*u);
+  return out.set(p.x + px*u, dipAt(s), p.z + pz*u);
 }
 
 /* ---------- world group ---------- */
@@ -629,8 +629,9 @@ function buildRoadLines(){
     for (let i=0;i<n;i++){
       const tg = tangents[i], px = -tg.z, pz = tg.x, p = pts[i];
       const w = roadHalfAt(i*STEP), o = offsetFn(w, i);
-      pos.push(p.x+px*(o+width), 0.1, p.z+pz*(o+width));
-      pos.push(p.x+px*(o-width), 0.1, p.z+pz*(o-width));
+      const ly = dipAt(i*STEP);
+      pos.push(p.x+px*(o+width), ly+0.1, p.z+pz*(o+width));
+      pos.push(p.x+px*(o-width), ly+0.1, p.z+pz*(o-width));
     }
     for (let i=0;i<n-1;i++){
       if (inPit(i) || inPit(i+1)) continue;
@@ -653,8 +654,8 @@ function buildRoadLines(){
     const a = worldAt(s, 0, new THREE.Vector3()), b = worldAt(s + 4, 0, new THREE.Vector3());
     const ta = pathAt(s).tg, tb = pathAt(s + 4).tg;
     const pa = {x:-ta.z, z:ta.x}, pb = {x:-tb.z, z:tb.x};
-    pos.push(a.x+pa.x*0.22, 0.1, a.z+pa.z*0.22); pos.push(a.x-pa.x*0.22, 0.1, a.z-pa.z*0.22);
-    pos.push(b.x+pb.x*0.22, 0.1, b.z+pb.z*0.22); pos.push(b.x-pb.x*0.22, 0.1, b.z-pb.z*0.22);
+    pos.push(a.x+pa.x*0.22, a.y+0.1, a.z+pa.z*0.22); pos.push(a.x-pa.x*0.22, a.y+0.1, a.z-pa.z*0.22);
+    pos.push(b.x+pb.x*0.22, b.y+0.1, b.z+pb.z*0.22); pos.push(b.x-pb.x*0.22, b.y+0.1, b.z-pb.z*0.22);
     idx.push(v, v+2, v+1, v+1, v+2, v+3);
     v += 4;
   }
@@ -695,6 +696,22 @@ function sectionTint(s){
   };
 }
 
+/* the chute: past the room the ground is open, so the road can drop for real */
+const CHUTES = [380];
+function dipAt(s){
+  let y = 0;
+  for (let i = 0; i < CHUTES.length; i++){
+    const d = s - CHUTES[i];
+    if (d < -52 || d > 250) continue;
+    if (d < 0){ const k = (d + 52) / 52; y += 5.5 * (k*k*(3-2*k)); }
+    else if (d < 120){ const k = d / 120; y += 5.5 - 30.5 * (k*k*(3-2*k)); }
+    else if (d < 170) y += -25;
+    else { const k = (d - 170) / 80; y += -25 + 25 * (k*k*(3-2*k)); }
+  }
+  return y;
+}
+function dipSlope(s){ return (dipAt(s + 2.5) - dipAt(s - 2.5)) / 5; }
+
 function buildRoad(){
   const n = pts.length;
   const pos = [], idx = [], col = [], uv = [];
@@ -712,10 +729,11 @@ function buildRoad(){
     const tint = sectionTint(i*STEP);
     const rc = cRoad.clone().multiply(tint.road), ec = cEdge.clone().multiply(tint.edge);
     rowStart.push(pos.length/3);
-    pos.push(p.x+px*w, 0.07, p.z+pz*w); col.push(ec.r,ec.g,ec.b); uv.push(0, vv);
-    pos.push(p.x+px*(w-0.9), 0.08, p.z+pz*(w-0.9)); col.push(rc.r,rc.g,rc.b); uv.push(0.12, vv);
-    pos.push(p.x-px*(w-0.9), 0.08, p.z-pz*(w-0.9)); col.push(rc.r,rc.g,rc.b); uv.push(0.88, vv);
-    pos.push(p.x-px*w, 0.07, p.z-pz*w); col.push(ec.r,ec.g,ec.b); uv.push(1, vv);
+    const dy = dipAt(i*STEP);
+    pos.push(p.x+px*w, dy+0.07, p.z+pz*w); col.push(ec.r,ec.g,ec.b); uv.push(0, vv);
+    pos.push(p.x+px*(w-0.9), dy+0.08, p.z+pz*(w-0.9)); col.push(rc.r,rc.g,rc.b); uv.push(0.12, vv);
+    pos.push(p.x-px*(w-0.9), dy+0.08, p.z-pz*(w-0.9)); col.push(rc.r,rc.g,rc.b); uv.push(0.88, vv);
+    pos.push(p.x-px*w, dy+0.07, p.z-pz*w); col.push(ec.r,ec.g,ec.b); uv.push(1, vv);
   }
   for (let i=0;i<n-1;i++){
     if (inPit(i) || inPit(i+1)) continue;
@@ -736,8 +754,9 @@ function buildRoad(){
   const sp = [], si = [], suv = [];
   for (let i=0;i<n;i++){
     const tg = tangents[i], px = -tg.z, pz = tg.x, p = pts[i], w = roadHalfAt(i*STEP)*1.34;
-    sp.push(p.x+px*w, 0.035, p.z+pz*w);
-    sp.push(p.x-px*w, 0.035, p.z-pz*w);
+    const sy = dipAt(i*STEP);
+    sp.push(p.x+px*w, sy+0.035, p.z+pz*w);
+    sp.push(p.x-px*w, sy+0.035, p.z-pz*w);
     suv.push(0, i*STEP/14, 1.6, i*STEP/14);
   }
   for (let i=0;i<n-1;i++){ if (inPit(i) || inPit(i+1)) continue; const a=i*2,b=(i+1)*2; si.push(a,b,a+1, a+1,b,b+1); }
@@ -834,13 +853,13 @@ function buildSectionProps(){
         const m = box(w, h, w, c.getHex());
         const u = side * (roadHalfAt(s) + st.side + rnd()*st.jitter);
         worldAt(s, u, m.position);
-        m.position.y = h/2;
+        m.position.y = m.position.y + h/2;
         m.rotation.y = rnd()*Math.PI;
         m.castShadow = true;
         worldGroup.add(m);
         if (st.top){
           const cap = box(w*1.25, 0.28, w*1.25, new THREE.Color(sec.accent).multiplyScalar(0.95).getHex());
-          cap.position.set(m.position.x, h + 0.14, m.position.z);
+          cap.position.set(m.position.x, m.position.y + h/2 + 0.14, m.position.z);
           cap.rotation.y = m.rotation.y;
           worldGroup.add(cap);
         }
@@ -873,7 +892,7 @@ function buildDeskTop(){
   for (let k = 0; k < pts.length; k++){
     const sAt = k * STEP;
     const l = worldAt(sAt, -OUT, new THREE.Vector3()), r = worldAt(sAt, OUT, new THREE.Vector3());
-    pos.push(l.x, 0.04, l.z, r.x, 0.04, r.z);
+    pos.push(l.x, l.y+0.04, l.z, r.x, r.y+0.04, r.z);
     uv.push(0, sAt / 12, 1, sAt / 12);
   }
   for (let k = 0; k < pts.length - 1; k++){
@@ -934,6 +953,7 @@ function buildObstacles(seed){
   let s = 150;
   let pattern = 0;
   while (s < LEVEL_LEN - 55){
+    if (s > 925 && s < 1200){ s += 22; continue; }
     if (blocked(s) || blocked(s + 7)){ s += 26; continue; }
     const prog = Math.min(1, (s - 150) / Math.max(1, LEVEL_LEN * 0.65));
     pattern = s < 300 ? 0 : (pattern + 1) % 5;
@@ -982,7 +1002,7 @@ function buildObstacles(seed){
     worldGroup.add(g);
     o.m = g;
     const sh = new THREE.Mesh(new THREE.CircleGeometry(Math.max(o.w,o.l)*1.05, 14), new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:0.16}));
-    sh.rotation.x = -Math.PI/2; sh.position.set(p.x, 0.1, p.z); worldGroup.add(sh);
+    sh.rotation.x = -Math.PI/2; sh.position.set(p.x, p.y+0.1, p.z); worldGroup.add(sh);
   }
   // coins
   const coinPts = [];
@@ -992,7 +1012,7 @@ function buildObstacles(seed){
   for (const c of coinList){
     const m = new THREE.Mesh(coinGeo, coinMat);
     const p = worldAt(c.s, c.u, new THREE.Vector3());
-    m.position.set(p.x, 1.5, p.z);
+    m.position.set(p.x, 1.5 + p.y, p.z);
     m.rotation.z = Math.PI/2;
     worldGroup.add(m);
     c.m = m;
@@ -1099,6 +1119,7 @@ function buildLevelWorld(i, seed){
   buildSectionProps();
   if (theme.interior){
     buildInterior(levelSeed);
+    buildOutdoorGround();
   } else {
     buildScenery();
     buildProps();
@@ -1191,4 +1212,4 @@ function buildLampLights(){
     scene.add(L);
     lampLights.push(L);
   }
-}
+        }
