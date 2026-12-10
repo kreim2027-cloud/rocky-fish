@@ -1133,7 +1133,7 @@ function updateW1Obstacles(dt, t){
   for (const pc of w1.pencils){
     const d = G.s - pc.s;
     const cycle = ((t * 0.42 + pc.phase) % 1);
-    pc.u = pc.side * (hw + 6) - pc.side * cycle * (hw * 2 + 12);
+    pc.u = pc.side * (hw + 6) - pc.side * cycle * (hw + 6 - 1.9);   // rolls across its own half only, so the centre lane stays open
     const p = worldAt(pc.s, pc.u, new THREE.Vector3());
     pc.g.position.set(p.x, 0.44, p.z);
     pc.g.rotation.x = cycle * 26 * pc.side;
