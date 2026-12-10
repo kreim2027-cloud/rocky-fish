@@ -1000,7 +1000,7 @@ function buildW1Obstacles(seed){
     w1.spoons.push({ s, g, warn, phase: r() * 6.28, amp: 0.95, spd: 1.15, u: 0 });
   }
 
-  const N = 9, first = 90, last = OUT_AT - 30;   // office obstacles live inside the room only
+  const N = 9, first = 560, last = LEVEL_LEN - 40;   // clear runway through the room and the drop
   for (let i = 0; i < N; i++){
     const s = first + (last - first) * (i / (N - 1)) + (r() - 0.5) * 20;
     const kind = i % 4;
