@@ -889,13 +889,14 @@ function buildDeskTop(){
   const deskMat = new THREE.MeshStandardMaterial({ map: gt, bumpMap: gb, bumpScale: 0.06, roughness: 0.82, metalness: 0.0, side: THREE.DoubleSide });
   const pos = [], uv = [], idx = [];
   const OUT = 19;
-  for (let k = 0; k < pts.length; k++){
+  const K_OUT = Math.min(pts.length, Math.floor(300 / STEP) + 1); // the desk ends where the room ends
+  for (let k = 0; k < K_OUT; k++){
     const sAt = k * STEP;
     const l = worldAt(sAt, -OUT, new THREE.Vector3()), r = worldAt(sAt, OUT, new THREE.Vector3());
     pos.push(l.x, l.y+0.04, l.z, r.x, r.y+0.04, r.z);
     uv.push(0, sAt / 12, 1, sAt / 12);
   }
-  for (let k = 0; k < pts.length - 1; k++){
+  for (let k = 0; k < K_OUT - 1; k++){
     const a = k * 2, b = a + 2;
     idx.push(a, a + 1, b, a + 1, b + 1, b);
   }
@@ -908,12 +909,12 @@ function buildDeskTop(){
   worldGroup.add(mesh);
   for (const side of [-1, 1]){
     const ep = [], ei = [];
-    for (let k = 0; k < pts.length; k++){
+    for (let k = 0; k < K_OUT; k++){
       const sAt = k * STEP;
       const e = worldAt(sAt, side * OUT, new THREE.Vector3());
       ep.push(e.x, 0.05, e.z, e.x, -1.4, e.z);
     }
-    for (let k = 0; k < pts.length - 1; k++){
+    for (let k = 0; k < K_OUT - 1; k++){
       const a = k * 2, b = a + 2;
       if (side > 0) ei.push(a, b, a + 1, a + 1, b, b + 1); else ei.push(a, a + 1, b, a + 1, b + 1, b);
     }
@@ -1212,4 +1213,4 @@ function buildLampLights(){
     scene.add(L);
     lampLights.push(L);
   }
-        }
+}
