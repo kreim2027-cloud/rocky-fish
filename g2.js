@@ -309,7 +309,7 @@ function groundRibbon(s0, s1, halfW, y, texFn, tint, rough){
   for (let s = s0; s <= s1; s += STEP){
     const tg = pathAt(s).tg, px = -tg.z, pz = tg.x;
     const l = worldAt(s, -halfW, new THREE.Vector3()), r2 = worldAt(s, halfW, new THREE.Vector3());
-    pos.push(l.x, y, l.z, r2.x, y, r2.z);
+    pos.push(l.x, l.y + y, l.z, r2.x, r2.y + y, r2.z);
     uv.push(0, s / 18, 2.4, s / 18);
     if (k > 0){ const a = v - 2, b = v; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     v += 2; k++;
